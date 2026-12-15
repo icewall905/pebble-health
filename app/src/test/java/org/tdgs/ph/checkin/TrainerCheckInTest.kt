@@ -6,6 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import org.tdgs.ph.R
 
 class TrainerCheckInTest {
     private val noon = ZonedDateTime.parse("2026-11-21T12:22:00+01:00[Europe/Copenhagen]")
@@ -28,6 +29,6 @@ class TrainerCheckInTest {
         assertTrue(morning.copy(minuteOfDay = 720).moveBehind)
         assertFalse(morning.copy(steps = null, minuteOfDay = 1080).moveBehind)
         assertFalse(morning.copy(steps = 8000, minuteOfDay = 1080).moveBehind)
-        assertTrue(morning.copy(steps = 8000, weeklyMinutes = 150.0).fallback().contains("Both goals are met"))
+        assertTrue(morning.copy(steps = 8000, weeklyMinutes = 150.0).fallbackRes() == R.string.checkin_fb_both_met)
     }
 }

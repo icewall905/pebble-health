@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -45,6 +46,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.tdgs.ph.R
+import org.tdgs.ph.Str
 import org.tdgs.ph.data.Night
 import org.tdgs.ph.data.Observation
 import org.tdgs.ph.data.OxygenReading
@@ -98,11 +101,11 @@ fun DayRibbon(
 
     fun readout(ts: Long): String {
         val parts = mutableListOf(Fmt.clock(ts, tz))
-        hr.minByOrNull { abs(it.ts - ts) }?.takeIf { abs(it.ts - ts) <= 300 }?.let { parts += "${it.hr} bpm" }
-        buckets[start + (ts - start) / 900 * 900]?.let { parts += "${Fmt.int(it)} steps/15 min" }
-        stress.firstOrNull { it.score != null && ts >= it.ts && ts < it.ts + 900 }?.let { parts += "stress ${it.score} (est.)" }
-        spo2.minByOrNull { abs(it.ts - ts) }?.takeIf { abs(it.ts - ts) <= 900 }?.let { parts += "SpO₂ ${Fmt.dec(it.percent, 0)}%" }
-        if (sleepBlocks.any { (a, b) -> ts in a until b }) parts += "asleep"
+        hr.minByOrNull { abs(it.ts - ts) }?.takeIf { abs(it.ts - ts) <= 300 }?.let { parts += Str.get(R.string.board_bpm, it.hr.toString()) }
+        buckets[start + (ts - start) / 900 * 900]?.let { parts += Str.get(R.string.board_steps_15, Fmt.int(it)) }
+        stress.firstOrNull { it.score != null && ts >= it.ts && ts < it.ts + 900 }?.let { parts += Str.get(R.string.board_stress_est, it.score.toString()) }
+        spo2.minByOrNull { abs(it.ts - ts) }?.takeIf { abs(it.ts - ts) <= 900 }?.let { parts += Str.get(R.string.board_spo2, Fmt.dec(it.percent, 0)) }
+        if (sleepBlocks.any { (a, b) -> ts in a until b }) parts += Str.get(R.string.board_asleep)
         visibleWorkouts.firstOrNull { ts >= it.start && ts < it.start + it.seconds }?.let { parts += Fmt.kind(it.kind) }
         return parts.joinToString("  ·  ")
     }
@@ -111,7 +114,7 @@ fun DayRibbon(
     val gap = 6.dp; val axisH = 16.dp; val gutter = 46.dp
     val total = axisH + laneSleep + gap + laneWork + gap + hrHeight + gap + laneSteps + gap + laneStress + gap + laneOx
     Column(modifier) {
-        Text(selected?.let(::readout) ?: "Tap or drag across the timeline to read every lane",
+        Text(selected?.let(::readout) ?: stringResource(R.string.board_hint),
             style = MaterialTheme.typography.bodySmall, color = if (selected != null) MaterialTheme.colorScheme.onSurface else m.muted,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 6.dp))
         Canvas(
@@ -170,11 +173,11 @@ fun DayRibbon(
             if (now in start until end) drawRect(m.track.copy(alpha = 0.45f), Offset(x(now), axisH.toPx()), Size(x(end) - x(now), size.height))
 
             // Lane labels.
-            label(tm, "Sleep", 0f, ySleep + laneSleep.toPx() / 2, m.muted)
-            label(tm, "Activity", 0f, yWork + laneWork.toPx() / 2, m.muted)
-            label(tm, "Heart", 0f, yHr + 10.dp.toPx(), m.muted)
-            label(tm, "Steps", 0f, ySteps + laneSteps.toPx() / 2, m.muted)
-            label(tm, "Stress", 0f, yStress + laneStress.toPx() / 2, m.muted)
+            label(tm, Str.get(R.string.board_lane_sleep), 0f, ySleep + laneSleep.toPx() / 2, m.muted)
+            label(tm, Str.get(R.string.board_lane_activity), 0f, yWork + laneWork.toPx() / 2, m.muted)
+            label(tm, Str.get(R.string.board_lane_heart), 0f, yHr + 10.dp.toPx(), m.muted)
+            label(tm, Str.get(R.string.board_lane_steps), 0f, ySteps + laneSteps.toPx() / 2, m.muted)
+            label(tm, Str.get(R.string.board_lane_stress), 0f, yStress + laneStress.toPx() / 2, m.muted)
             label(tm, "SpO₂", 0f, yOx + laneOx.toPx() / 2, m.muted)
 
             // Sleep.
@@ -256,8 +259,9 @@ private fun ink(m: org.tdgs.ph.ui.theme.Metrics): Color =
 @Composable
 fun RibbonLegend() {
     val m = LocalMetrics.current
-    val items = listOf(m.sleep.copy(alpha = 0.45f) to "Asleep", m.restful to "Restful", m.intensity to "Workout", m.heart to "Heart rate",
-        m.steps to "Steps", m.stress to "Stress (est.)", m.oxygen to "SpO₂")
+    val items = listOf(m.sleep.copy(alpha = 0.45f) to stringResource(R.string.legend_asleep), m.restful to stringResource(R.string.legend_restful),
+        m.intensity to stringResource(R.string.legend_workout), m.heart to stringResource(R.string.legend_heart_rate),
+        m.steps to stringResource(R.string.legend_steps), m.stress to stringResource(R.string.legend_stress_est), m.oxygen to "SpO₂")
     androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
         items.forEach { (c, t) ->
@@ -379,7 +383,7 @@ fun ComponentMeter(name: String, score: Int?, color: Color, detail: String? = nu
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             weight?.let { Text("${Fmt.int(it * 100)}%  ", style = MaterialTheme.typography.labelSmall, color = m.muted) }
-            Text(score?.toString() ?: "Missing", style = MaterialTheme.typography.bodyMedium,
+            Text(score?.toString() ?: stringResource(R.string.meter_missing), style = MaterialTheme.typography.bodyMedium,
                 fontWeight = if (score != null) FontWeight.SemiBold else FontWeight.Normal, color = if (score != null) MaterialTheme.colorScheme.onSurface else m.muted)
         }
         Box(Modifier.fillMaxWidth().padding(top = 4.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(m.track)) {

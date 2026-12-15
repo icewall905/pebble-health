@@ -30,9 +30,11 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.tdgs.ph.R
 import org.tdgs.ph.ui.theme.LocalMetrics
 import kotlin.math.max
 import kotlin.math.min
@@ -153,7 +155,7 @@ fun RangeChart(items: List<Triple<Double?, Double?, Double?>>, labels: List<Stri
     val span = (hi - lo).takeIf { it > 0 } ?: 1.0
     Column(modifier) {
         val s = items.getOrNull(selected)
-        Text(if (s?.second != null) "${labels[selected]}  ·  avg ${org.tdgs.ph.ui.Fmt.int(s.second)} $unit  ·  ${org.tdgs.ph.ui.Fmt.int(s.first)}–${org.tdgs.ph.ui.Fmt.int(s.third)}" else " ",
+        Text(if (s?.second != null) stringResource(R.string.chart_avg, labels[selected], org.tdgs.ph.ui.Fmt.int(s.second), unit, org.tdgs.ph.ui.Fmt.int(s.first), org.tdgs.ph.ui.Fmt.int(s.third)) else " ",
             style = MaterialTheme.typography.bodySmall, color = m.muted, modifier = Modifier.padding(bottom = 6.dp))
         Canvas(Modifier.fillMaxWidth().height(height).pointerInput(items) {
             detectTapGestures { o -> selected = (o.x / (size.width / max(1, items.size))).toInt().coerceIn(0, items.lastIndex) }

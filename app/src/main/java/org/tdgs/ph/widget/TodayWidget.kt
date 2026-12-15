@@ -30,6 +30,8 @@ import androidx.glance.unit.ColorProvider
 import androidx.glance.appwidget.updateAll
 import org.tdgs.ph.MainActivity
 import org.tdgs.ph.PhApp
+import org.tdgs.ph.R
+import org.tdgs.ph.Str
 import org.tdgs.ph.data.Dashboard
 import org.tdgs.ph.ui.Fmt
 
@@ -51,22 +53,22 @@ class TodayWidget : GlanceAppWidget() {
                 .clickable(actionStartActivity<MainActivity>()),
         ) {
             if (d == null) {
-                Text("Open Pebble Health to connect", style = TextStyle(color = muted))
+                Text(Str.get(R.string.widget_connect), style = TextStyle(color = muted))
                 return@Column
             }
             Text(Fmt.int(d.stepsToday ?: d.todayDay?.steps), style = TextStyle(color = ColorProvider(Color(0xFF34D3A6)),
                 fontSize = 28.sp, fontWeight = FontWeight.Bold))
-            Text("steps today", style = TextStyle(color = muted, fontSize = 12.sp))
+            Text(Str.get(R.string.widget_steps_today), style = TextStyle(color = muted, fontSize = 12.sp))
             Spacer(GlanceModifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Metric("Sleep", d.lastNight?.let { Fmt.hm(it.sleepS) } ?: "—", Color(0xFF8C7CF0), muted)
+                Metric(Str.get(R.string.widget_sleep), d.lastNight?.let { Fmt.hm(it.sleepS) } ?: "—", Color(0xFF8C7CF0), muted)
                 Spacer(GlanceModifier.width(14.dp))
-                Metric("HR", d.latestHr?.toString() ?: "—", Color(0xFFFF6B6B), muted)
+                Metric(Str.get(R.string.widget_hr), d.latestHr?.toString() ?: "—", Color(0xFFFF6B6B), muted)
                 Spacer(GlanceModifier.width(14.dp))
-                Metric("Watch", (d.battery.percent ?: d.battery.lastPercent)?.let { "$it%" } ?: "—", Color(0xFF9BE15D), muted)
+                Metric(Str.get(R.string.widget_watch), (d.battery.percent ?: d.battery.lastPercent)?.let { "$it%" } ?: "—", Color(0xFF9BE15D), muted)
             }
             Spacer(GlanceModifier.height(6.dp))
-            Text("Updated ${Fmt.clock(d.now, d.tz)}", style = TextStyle(color = fg, fontSize = 10.sp))
+            Text(Str.get(R.string.widget_updated, Fmt.clock(d.now, d.tz)), style = TextStyle(color = fg, fontSize = 10.sp))
         }
     }
 

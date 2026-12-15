@@ -6,9 +6,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import org.tdgs.ph.R
+import org.tdgs.ph.Str
 import org.tdgs.ph.data.Api
 import org.tdgs.ph.data.Repository
 import org.tdgs.ph.planner.PlannerApi
@@ -40,7 +43,7 @@ internal fun WorkoutUploadDialog(repo: Repository, close: () -> Unit) {
         } catch (_: PlannerLoginRequired) {
             signIn = true
         } catch (_: Exception) {
-            error = "Could not connect to the dashboard. Reopen this screen to retry."
+            error = Str.get(R.string.upload_connect_failed)
         } finally {
             busy = false
         }
@@ -48,12 +51,12 @@ internal fun WorkoutUploadDialog(repo: Repository, close: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = { if (!busy) close() },
-        title = { Text("Dashboard sign-in") },
+        title = { Text(stringResource(R.string.settings_dashboard_signin)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
-                    hub == null || base == null -> Text("Connect to your Pebble Health dashboard first.")
-                    connected -> Text("Workout sync is connected. Saved workouts upload automatically.")
+                    hub == null || base == null -> Text(stringResource(R.string.upload_connect_to_your_pebble))
+                    connected -> Text(stringResource(R.string.upload_workout_sync_is_connected))
                     signIn -> PlannerLogin(busy) { username, password ->
                         scope.launch {
                             busy = true
@@ -66,18 +69,18 @@ internal fun WorkoutUploadDialog(repo: Repository, close: () -> Unit) {
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                error = e.message ?: "Could not connect."
+                                error = e.message ?: Str.get(R.string.upload_could_not_connect)
                             } finally {
                                 busy = false
                             }
                         }
                     }
-                    busy -> Text("Checking your dashboard session…")
+                    busy -> Text(stringResource(R.string.upload_checking_your_dashboard_session))
                 }
-                if (base != null) TextButton(onClick = { uri.openUri(base.toString()) }) { Text("Open web dashboard") }
+                if (base != null) TextButton(onClick = { uri.openUri(base.toString()) }) { Text(stringResource(R.string.upload_open_web_dashboard)) }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
-        confirmButton = { TextButton(enabled = !busy, onClick = close) { Text("Close") } },
+        confirmButton = { TextButton(enabled = !busy, onClick = close) { Text(stringResource(R.string.common_close)) } },
     )
 }

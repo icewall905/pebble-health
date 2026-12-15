@@ -1,6 +1,9 @@
 package org.tdgs.ph.checkin
 
+import androidx.annotation.StringRes
 import java.time.ZonedDateTime
+import org.tdgs.ph.R
+import org.tdgs.ph.Str
 
 internal val defaultCheckInTimes = setOf(6 * 60, 12 * 60, 18 * 60)
 
@@ -31,18 +34,19 @@ internal data class CheckInProgress(
     val moveBehind = steps != null && steps < stepGoal * ((minuteOfDay - 9 * 60) / (12 * 60.0)).coerceIn(0.0, 1.0)
 
     fun contextLine(format: (Number) -> String): String = buildList {
-        steps?.let { add("${format(it)} / ${format(stepGoal)} steps today") }
-        weeklyMinutes?.let { add("${format(it)} / ${format(weeklyGoal)} intensity min over 7 days") }
+        steps?.let { add(Str.get(R.string.checkin_steps_today, format(it), format(stepGoal))) }
+        weeklyMinutes?.let { add(Str.get(R.string.checkin_intensity_week, format(it), format(weeklyGoal))) }
     }.joinToString(" · ")
 
-    fun fallback() = when {
-        stepsLeft == 0 && weeklyMet == true -> "Both goals are met. Take a moment to enjoy the progress."
-        moveBehind -> "You’re behind the pace for your step goal. A short walk now can help close the gap."
-        weeklyMet == true -> "You’ve hit your weekly intensity goal. Keep today comfortable."
-        stepsLeft == 0 -> "Daily steps are done. If you feel up for it, make time for an activity you enjoy this week."
-        minuteOfDay < 9 * 60 -> "Pick one easy moment to get moving today, even if it’s just a short walk."
-        weeklyMinutes != null -> "A brisk walk or a favorite activity can move your weekly goal forward."
-        stepsLeft != null -> "You’re building toward your daily step goal. Keep it going with an easy walk."
-        else -> "There’s no recent goal data yet. Make a little time to move in a way you enjoy."
+    @StringRes
+    fun fallbackRes() = when {
+        stepsLeft == 0 && weeklyMet == true -> R.string.checkin_fb_both_met
+        moveBehind -> R.string.checkin_fb_behind
+        weeklyMet == true -> R.string.checkin_fb_weekly_met
+        stepsLeft == 0 -> R.string.checkin_fb_steps_done
+        minuteOfDay < 9 * 60 -> R.string.checkin_fb_early
+        weeklyMinutes != null -> R.string.checkin_fb_weekly
+        stepsLeft != null -> R.string.checkin_fb_building
+        else -> R.string.checkin_fb_nodata
     }
 }

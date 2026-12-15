@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import org.json.JSONObject
 import org.tdgs.ph.MainActivity
 import org.tdgs.ph.R
+import org.tdgs.ph.Str
 import org.tdgs.ph.data.Api
 import org.tdgs.ph.data.Dashboard
 import org.tdgs.ph.data.HubConfig
@@ -56,7 +57,7 @@ internal object CheckInNotifier {
             dashboard.intensityGoal?.takeIf { it.isFinite() && it > 0 } ?: 150.0,
             hubClock.hour * 60 + hubClock.minute,
         )
-        val message = agentMessage(repo, hub, progress) ?: progress.fallback()
+        val message = agentMessage(repo, hub, progress) ?: Str.get(progress.fallbackRes())
         val deliveryTime = ZonedDateTime.now()
         if (deliveryTime.toLocalDate() != date || !permitted(context) ||
             dueCheckIn(deliveryTime, repo.settings.checkInsFor(date)) != scheduled ||
@@ -64,14 +65,14 @@ internal object CheckInNotifier {
         ) return
 
         val manager = context.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Trainer check-ins", NotificationManager.IMPORTANCE_DEFAULT))
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, Str.get(R.string.checkin_settings_title), NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(context, 0,
             Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val body = listOf(message, progress.contextLine(Fmt::int)).filter(String::isNotBlank).joinToString("\n")
         val notification = Notification.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_mono)
-            .setContentTitle("Trainer check-in")
+            .setContentTitle(Str.get(R.string.checkin_title))
             .setContentText(message)
             .setStyle(Notification.BigTextStyle().bigText(body))
             .setVisibility(Notification.VISIBILITY_PRIVATE)

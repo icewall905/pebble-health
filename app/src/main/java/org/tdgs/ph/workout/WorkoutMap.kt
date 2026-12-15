@@ -18,6 +18,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -26,6 +27,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import kotlin.math.*
+import org.tdgs.ph.R
 
 private data class MapPoint(val x: Double, val y: Double)
 private data class Tile(val zoom: Int, val x: Int, val y: Int)
@@ -53,8 +55,8 @@ internal fun WorkoutMap(route: List<Fix>, follow: Boolean = false) {
         FilledTonalButton(modifier = Modifier.fillMaxWidth(), onClick = {
             prefs.edit().putBoolean("street_map", true).apply()
             enabled = true
-        }) { Text("Show street map") }
-        Text("Street maps request tiles for the visible area from OpenStreetMap.", style = MaterialTheme.typography.bodySmall)
+        }) { Text(stringResource(R.string.map_show_street_map)) }
+        Text(stringResource(R.string.map_street_maps_request_tiles), style = MaterialTheme.typography.bodySmall)
         RouteTrace(route)
         return
     }
@@ -134,7 +136,7 @@ internal fun WorkoutMap(route: List<Fix>, follow: Boolean = false) {
                     drawCircle(Color(0xff087d68), 5.dp.toPx(), offset(points.last().first))
                 }
             }
-            if (images.isEmpty()) Text("Street tiles unavailable or loading", Modifier.align(Alignment.TopStart).padding(12.dp),
+            if (images.isEmpty()) Text(stringResource(R.string.map_street_tiles_unavailable_or), Modifier.align(Alignment.TopStart).padding(12.dp),
                 style = MaterialTheme.typography.bodySmall)
             Surface(Modifier.align(Alignment.TopEnd).padding(6.dp), shape = MaterialTheme.shapes.medium) {
                 Row {
@@ -144,13 +146,13 @@ internal fun WorkoutMap(route: List<Fix>, follow: Boolean = false) {
             }
             Surface(Modifier.align(Alignment.BottomEnd), color = MaterialTheme.colorScheme.surface) {
                 TextButton(onClick = { uri.openUri("https://www.openstreetmap.org/copyright") }) {
-                    Text("© OpenStreetMap contributors", style = MaterialTheme.typography.labelSmall)
+                    Text(stringResource(R.string.map_openstreetmap_contributors), style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
     }
     Row {
-        TextButton(onClick = { delta = MapPoint(0.0, 0.0); zoomAdjustment = 0 }) { Text(if (follow) "Recenter" else "Fit route") }
-        TextButton(onClick = { prefs.edit().putBoolean("street_map", false).apply(); enabled = false }) { Text("Hide street map") }
+        TextButton(onClick = { delta = MapPoint(0.0, 0.0); zoomAdjustment = 0 }) { Text(if (follow) stringResource(R.string.map_recenter) else stringResource(R.string.map_fit_route)) }
+        TextButton(onClick = { prefs.edit().putBoolean("street_map", false).apply(); enabled = false }) { Text(stringResource(R.string.map_hide_street_map)) }
     }
 }

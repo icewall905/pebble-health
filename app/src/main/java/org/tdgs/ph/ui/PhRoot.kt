@@ -1,5 +1,6 @@
 package org.tdgs.ph.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -20,12 +21,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import org.tdgs.ph.R
 import org.tdgs.ph.data.Repository
 import org.tdgs.ph.ui.screens.ActivitiesScreen
 import org.tdgs.ph.ui.screens.ActivityDetailScreen
@@ -37,14 +40,14 @@ import org.tdgs.ph.ui.screens.TodayScreen
 import org.tdgs.ph.ui.screens.TrendsScreen
 import org.tdgs.ph.ui.theme.LocalMetrics
 
-private data class Tab(val route: String, val label: String, val icon: ImageVector)
+private data class Tab(val route: String, @StringRes val label: Int, val icon: ImageVector)
 
 private val tabs = listOf(
-    Tab("today", "Today", Icons.Rounded.WbSunny),
-    Tab("activities", "Activities", Icons.AutoMirrored.Rounded.DirectionsRun),
-    Tab("trends", "Trends", Icons.Rounded.CalendarMonth),
-    Tab("insights", "Insights", Icons.Rounded.AutoAwesome),
-    Tab("settings", "Settings", Icons.Rounded.Settings),
+    Tab("today", R.string.tab_today, Icons.Rounded.WbSunny),
+    Tab("activities", R.string.tab_activities, Icons.AutoMirrored.Rounded.DirectionsRun),
+    Tab("trends", R.string.tab_trends, Icons.Rounded.CalendarMonth),
+    Tab("insights", R.string.tab_insights, Icons.Rounded.AutoAwesome),
+    Tab("settings", R.string.tab_settings, Icons.Rounded.Settings),
 )
 
 @Composable
@@ -101,8 +104,8 @@ private fun BottomBar(nav: NavHostController, route: String?) {
                         restoreState = true
                     }
                 },
-                icon = { Icon(t.icon, t.label) },
-                label = { Text(t.label, style = MaterialTheme.typography.labelSmall) },
+                icon = { Icon(t.icon, stringResource(t.label)) },
+                label = { Text(stringResource(t.label), style = MaterialTheme.typography.labelSmall) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = MaterialTheme.colorScheme.primary,
                     selectedTextColor = MaterialTheme.colorScheme.primary,

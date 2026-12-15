@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.res.stringResource
 import io.rebble.pebblekit2.client.DefaultPebbleAndroidAppPicker
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
@@ -13,6 +14,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import org.tdgs.ph.R
+import org.tdgs.ph.Str
 
 class WorkoutWatchFiles : FileProvider()
 
@@ -26,7 +29,7 @@ internal fun InstallWorkoutWatch() {
     var selected by remember { mutableStateOf<String?>(null) }
     val packages = remember(picker) { picker.getAllEligibleApps() }
     LaunchedEffect(picker) { selected = picker.getCurrentlySelectedApp() }
-    if (packages.isEmpty()) Text("Install a Pebble phone app with PebbleKit 2 first.", style = MaterialTheme.typography.bodySmall)
+    if (packages.isEmpty()) Text(stringResource(R.string.install_install_a_pebble_phone), style = MaterialTheme.typography.bodySmall)
     packages.forEach { name ->
         val label = remember(name) {
             runCatching { context.packageManager.getApplicationInfo(name, 0).loadLabel(context.packageManager).toString() }
@@ -34,7 +37,7 @@ internal fun InstallWorkoutWatch() {
         }
         TextButton(onClick = {
             scope.launch { picker.selectApp(name); selected = picker.getCurrentlySelectedApp() }
-        }) { Text(if (selected == name) "Using $label" else "Use $label") }
+        }) { Text(stringResource(if (selected == name) R.string.install_using else R.string.install_use, label)) }
     }
     TextButton(enabled = selected != null, onClick = {
         scope.launch {
@@ -49,8 +52,8 @@ internal fun InstallWorkoutWatch() {
                 }.getOrNull()
             }
             if (intent == null || runCatching { context.startActivity(intent) }.isFailure) {
-                Toast.makeText(context, "Could not open the watch app in the selected Pebble app.", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, Str.get(R.string.install_open_failed), Toast.LENGTH_LONG).show()
             }
         }
-    }) { Text("Install Pebble Health Workout on Pebble") }
+    }) { Text(stringResource(R.string.install_install_pebble_health_workout)) }
 }

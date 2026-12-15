@@ -25,13 +25,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import org.tdgs.ph.R
 import org.tdgs.ph.data.BriefingPage
 import org.tdgs.ph.data.InsightMetric
 import org.tdgs.ph.data.InsightsReport
 import org.tdgs.ph.data.Repository
 import org.tdgs.ph.ui.Fmt
+import org.tdgs.ph.ui.ServerText
 import org.tdgs.ph.ui.components.Bar
 import org.tdgs.ph.ui.components.BarChart
 import org.tdgs.ph.ui.components.CardHeader
@@ -53,15 +57,15 @@ fun InsightsScreen(repo: Repository, open: (String) -> Unit) {
     var expandedMetric by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(state.fetchedAt) { repo.refreshInsights() }
-    Page(repo, "Insights") {
-        item { Segmented(listOf("Patterns", "AI briefing"), tab, { tab = it }) }
+    Page(repo, stringResource(R.string.tab_insights)) {
+        item { Segmented(listOf(stringResource(R.string.today_patterns), stringResource(R.string.insights_ai_briefing)), tab, { tab = it }) }
         if (tab == 0) {
             insights.error?.let { message ->
                 item {
                     PhCard {
                         Text(message, style = MaterialTheme.typography.bodyMedium)
-                        if (report != null) Note("Showing saved patterns through ${insightDate(report.through)}.")
-                        TextButton(onClick = { scope.launch { repo.refreshInsights() } }) { Text("Retry") }
+                        if (report != null) Note(stringResource(R.string.insights_showing_saved, insightDate(report.through)))
+                        TextButton(onClick = { scope.launch { repo.refreshInsights() } }) { Text(stringResource(R.string.common_retry)) }
                     }
                 }
             }
@@ -73,16 +77,16 @@ fun InsightsScreen(repo: Repository, open: (String) -> Unit) {
             item { ActivityPlanningCard(report) }
             item {
                 PhCard {
-                    CardHeader("Personal baselines", Icons.Rounded.Timeline, LocalMetrics.current.steps, chevron = false)
-                    Note("Compare the last 7 completed days with the preceding 28. Step and active-minute totals require at least 75% recording coverage for that field.")
+                    CardHeader(stringResource(R.string.insights_personal_baselines), Icons.Rounded.Timeline, LocalMetrics.current.steps, chevron = false)
+                    Note(stringResource(R.string.insights_baselines_note))
                     report.metrics.forEach { metric ->
                         HorizontalDivider(Modifier.padding(top = 10.dp))
                         TextButton(
                             modifier = Modifier.fillMaxWidth(),
                             onClick = { expandedMetric = metric.key.takeUnless { it == expandedMetric } },
                         ) {
-                            val action = if (expandedMetric == metric.key) "Hide" else "View"
-                            Text("$action ${metric.label.lowercase()}")
+                            Text(stringResource(if (expandedMetric == metric.key) R.string.insights_hide_metric else R.string.insights_view_metric,
+                                metric.label.lowercase()))
                         }
                         if (expandedMetric == metric.key) MetricComparison(report, metric)
                     }
@@ -92,25 +96,25 @@ fun InsightsScreen(repo: Repository, open: (String) -> Unit) {
             if (report.actions.isNotEmpty()) item { ActionsCard(report, open) }
         } else {
             if (dashboard == null) {
-                item { if (state.loading) Loading() else Empty(state.error ?: "Pull to load your briefing.") }
+                item { if (state.loading) Loading() else Empty(state.error ?: stringResource(R.string.insights_pull_briefing)) }
                 return@Page
             }
             val briefingDay = dashboard.briefingDay
             if (dashboard.briefingNeedsRefresh) {
-                item { Empty("The hub has updated its briefing rules. The next scheduled briefing will use the new analysis.") }
+                item { Empty(stringResource(R.string.insights_briefing_rules_updated)) }
                 return@Page
             }
             if (dashboard.briefing.isEmpty()) {
-                item { Empty("No briefing yet. Your hub writes one when a model is configured.") }
+                item { Empty(stringResource(R.string.insights_no_briefing)) }
                 return@Page
             }
             if (briefingDay != null) item {
-                val label = if (briefingDay == dashboard.today) "Briefing for" else "Saved briefing for"
-                Text("$label ${insightDate(briefingDay)}", style = MaterialTheme.typography.bodySmall,
+                Text(stringResource(if (briefingDay == dashboard.today) R.string.insights_briefing_for else R.string.insights_saved_briefing_for,
+                    insightDate(briefingDay)), style = MaterialTheme.typography.bodySmall,
                     color = LocalMetrics.current.muted, modifier = Modifier.padding(horizontal = 4.dp))
             }
             if (dashboard.patternsBriefingStatus == "error") item {
-                Text("The hub’s Patterns briefing was unavailable on this run. Recorded patterns are available in the Patterns tab.",
+                Text(stringResource(R.string.insights_patterns_unavailable),
                     style = MaterialTheme.typography.bodySmall, color = LocalMetrics.current.muted,
                     modifier = Modifier.padding(horizontal = 4.dp))
             }
@@ -124,15 +128,15 @@ private fun CoverageCard(report: InsightsReport) {
     val m = LocalMetrics.current
     val coverage = report.coverage
     PhCard {
-        CardHeader("Recording coverage", Icons.Rounded.Info, m.stress, chevron = false)
-        Note("Last 7 completed days through ${insightDate(report.through)}.")
+        CardHeader(stringResource(R.string.insights_coverage), Icons.Rounded.Info, m.stress, chevron = false)
+        Note(stringResource(R.string.insights_coverage_through, insightDate(report.through)))
         StatRow(
-            "Minute coverage" to (coverage.minutePercent?.let { "${Fmt.dec(it, 0)}%" } ?: "—"),
-            "Usable step days" to (coverage.stepDays?.let { "$it / 7" } ?: "—"),
+            stringResource(R.string.insights_minute_coverage) to (coverage.minutePercent?.let { "${Fmt.dec(it, 0)}%" } ?: "—"),
+            stringResource(R.string.insights_step_days) to (coverage.stepDays?.let { "$it / 7" } ?: "—"),
         )
         StatRow(
-            "Recorded nights" to (coverage.sleepNights?.let { "$it / 7" } ?: "—"),
-            "Confirmed training" to (coverage.trainingDays?.let { "$it / 7" } ?: "—"),
+            stringResource(R.string.insights_recorded_nights) to (coverage.sleepNights?.let { "$it / 7" } ?: "—"),
+            stringResource(R.string.insights_confirmed_training) to (coverage.trainingDays?.let { "$it / 7" } ?: "—"),
         )
     }
 }
@@ -141,29 +145,28 @@ private fun CoverageCard(report: InsightsReport) {
 private fun ActivityPlanningCard(report: InsightsReport) {
     val m = LocalMetrics.current
     PhCard {
-        CardHeader("Activity planning", Icons.Rounded.Speed, m.intensity, chevron = false)
-        report.stepEstimate?.date?.let { Note("Plan as of ${insightDate(it)}.") }
+        CardHeader(stringResource(R.string.insights_planning), Icons.Rounded.Speed, m.intensity, chevron = false)
+        report.stepEstimate?.date?.let { Note(stringResource(R.string.insights_plan_as_of, insightDate(it))) }
         val plan = report.intensityPlan
         if (plan != null) {
-            StatRow("Weekly intensity" to "${Fmt.int(plan.observed)} / ${Fmt.int(plan.target)} min",
-                "Left to record" to "${Fmt.int(plan.remaining)} min")
+            StatRow(stringResource(R.string.insights_weekly_intensity) to "${Fmt.int(plan.observed)} / ${Fmt.int(plan.target)} min",
+                stringResource(R.string.insights_left_to_record) to "${Fmt.int(plan.remaining)} min")
             if (plan.remaining > 0) {
-                val days = if (plan.daysLeft == 1) "the final day" else "the remaining ${plan.daysLeft} days"
-                Note("An even split over $days through Sunday is ${plan.minutesPerDay} intensity min/day.")
+                Note(pluralStringResource(R.plurals.insights_even_split, plan.daysLeft, plan.daysLeft, plan.minutesPerDay))
             }
         } else {
-            Note("Set a maximum heart rate on your hub to enable weekly intensity planning.")
+            Note(stringResource(R.string.insights_set_max_hr))
         }
         val forecast = report.stepEstimate
         if (forecast?.status == "available" && forecast.steps != null) {
-            Note("Estimated steps with typical recording coverage: ${Fmt.int(forecast.steps)}.")
+            Note(stringResource(R.string.insights_step_estimate, Fmt.int(forecast.steps)))
             forecast.typicalError?.let { error ->
-                Note("The typical error was ${Fmt.int(error)} steps across ${forecast.replayDays} historical test days.")
+                Note(stringResource(R.string.insights_typical_error, Fmt.int(error), forecast.replayDays))
             }
         } else if (forecast?.status == "no_skill_over_persistence") {
-            Note("The step model did not improve on the last eligible day in historical testing.")
+            Note(stringResource(R.string.insights_no_skill))
         } else {
-            Note("A step estimate needs more days with adequate coverage.")
+            Note(stringResource(R.string.insights_step_needs_days))
         }
     }
 }
@@ -172,22 +175,22 @@ private fun ActivityPlanningCard(report: InsightsReport) {
 private fun MetricComparison(report: InsightsReport, metric: InsightMetric) {
     val m = LocalMetrics.current
     StatRow(
-        "Recent median · ${metric.recentDays} days" to metricValue(metric.recentMedian, metric.unit),
-        "Baseline · ${metric.baselineDays} days" to metricValue(metric.baselineMedian, metric.unit),
+        stringResource(R.string.insights_recent_median, metric.recentDays) to metricValue(metric.recentMedian, metric.unit),
+        stringResource(R.string.insights_baseline_days, metric.baselineDays) to metricValue(metric.baselineMedian, metric.unit),
     )
     metric.baselineRange?.let { (low, high) ->
-        Note("Middle 80% of baseline readings: ${metricValue(low, metric.unit)} to ${metricValue(high, metric.unit)}.")
+        Note(stringResource(R.string.insights_middle_80, metricValue(low, metric.unit), metricValue(high, metric.unit)))
     }
-    metric.latest?.let { reading -> Note("Latest usable reading: ${metricValue(reading.value, metric.unit)} on ${insightDate(reading.date)}.") }
+    metric.latest?.let { reading -> Note(stringResource(R.string.insights_latest_reading, metricValue(reading.value, metric.unit), insightDate(reading.date))) }
     if (report.days.any { metric.key in it.values }) {
-        Note("Tap a bar to inspect one of the last ${report.windowDays} completed days.")
+        Note(stringResource(R.string.insights_tap_bar, report.windowDays))
         BarChart(
             report.days.map { day -> Bar(insightDate(day.date, compact = true), day.values[metric.key]) },
             m.steps, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), height = 92.dp,
             valueText = { metricValue(it, metric.unit) }, labelEvery = 10,
         )
     } else {
-        Note("There are no usable observations in this window.")
+        Note(stringResource(R.string.insights_no_observations))
     }
 }
 
@@ -196,31 +199,31 @@ private fun AssociationsCard(report: InsightsReport) {
     val labels = report.metrics.associate { it.key to it.label }
     val links = report.associations.filter { it.status == "exploratory_pattern" && it.correlation != null }
     PhCard {
-        CardHeader("Links between metrics", Icons.Rounded.Timeline, LocalMetrics.current.sleep, chevron = false)
+        CardHeader(stringResource(R.string.insights_links), Icons.Rounded.Timeline, LocalMetrics.current.sleep, chevron = false)
         if (links.isEmpty()) {
-            Note("No relationship met the sample and consistency checks.")
+            Note(stringResource(R.string.insights_no_links))
         }
         links.forEach { link ->
             val predictor = labels[link.predictor] ?: link.predictor
             val outcome = labels[link.outcome]?.lowercase() ?: link.outcome
-            val timing = if (link.lag > 0) "on the next date" else "on the same date"
-            val direction = if ((link.correlation ?: 0.0) > 0) "varied together" else "varied in opposite directions"
-            Note("$predictor and $outcome $timing $direction across ${link.pairs} paired dates.")
+            val timing = stringResource(if (link.lag > 0) R.string.insights_link_next else R.string.insights_link_same)
+            val direction = stringResource(if ((link.correlation ?: 0.0) > 0) R.string.insights_link_together else R.string.insights_link_opposite)
+            Note(stringResource(R.string.insights_link_sentence, predictor, outcome, timing, direction, link.pairs))
         }
-        if (links.isNotEmpty()) Note("These are exploratory associations. Recording gaps and other factors can affect them.")
+        if (links.isNotEmpty()) Note(stringResource(R.string.insights_exploratory))
     }
 }
 
 @Composable
 private fun ActionsCard(report: InsightsReport, open: (String) -> Unit) {
     PhCard {
-        Text("Data and goals to review", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.insights_review), style = MaterialTheme.typography.titleSmall)
         report.actions.forEach { action ->
             when (action) {
-                "check_sync" -> TextButton(onClick = { open("settings") }) { Text("Check watch and phone sync") }
-                "review_step_coverage" -> Note("Check watch wear and sync before comparing step totals.")
-                "review_training_days" -> Note("Review unconfirmed training days in the hub’s Training page.")
-                "review_weekly_goal" -> TextButton(onClick = { open("metric/intensity") }) { Text("Open intensity history") }
+                "check_sync" -> TextButton(onClick = { open("settings") }) { Text(stringResource(R.string.insights_check_sync)) }
+                "review_step_coverage" -> Note(stringResource(R.string.insights_check_coverage))
+                "review_training_days" -> Note(stringResource(R.string.insights_review_training))
+                "review_weekly_goal" -> TextButton(onClick = { open("metric/intensity") }) { Text(stringResource(R.string.insights_open_intensity)) }
             }
         }
     }
@@ -237,8 +240,7 @@ private fun BriefingCard(page: BriefingPage) {
         else -> m.steps
     }
     PhCard {
-        val label = if (page.key == "more") "Collection" else page.key.replaceFirstChar { it.uppercase() }
-        Pill(label, color)
+        Pill(ServerText.briefingPage(page.key), color)
         Spacer(Modifier.height(8.dp))
         page.headline?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
         page.summary?.let {
@@ -252,7 +254,7 @@ private fun BriefingCard(page: BriefingPage) {
             }
         }
         page.focus?.let {
-            Text("Focus", style = MaterialTheme.typography.labelSmall, color = color, modifier = Modifier.padding(top = 12.dp))
+            Text(stringResource(R.string.insights_focus), style = MaterialTheme.typography.labelSmall, color = color, modifier = Modifier.padding(top = 12.dp))
             Text(it, style = MaterialTheme.typography.bodyMedium)
         }
         page.dataNotes.forEach { Note(it) }

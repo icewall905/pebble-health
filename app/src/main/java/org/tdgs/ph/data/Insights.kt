@@ -3,6 +3,8 @@ package org.tdgs.ph.data
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import org.tdgs.ph.R
+import org.tdgs.ph.Str
 
 data class InsightCoverage(
     val minutePercent: Double?,
@@ -56,7 +58,7 @@ data class InsightsReport(
 
         fun parse(text: String): InsightsReport {
             val report = json.parseToJsonElement(text).jsonObject
-            val through = requireNotNull(report.str("through")) { "The hub returned an incomplete insights report" }
+            val through = requireNotNull(report.str("through")) { Str.get(R.string.err_insights_incomplete) }
             val metrics = report.obj("metrics").orEmpty().mapNotNull { (key, value) ->
                 val label = value.str("label") ?: return@mapNotNull null
                 val range = value.arr("baseline_middle_80_pct").mapNotNull { it.asDoubleOrNull()?.takeIf { value -> value.isFinite() } }

@@ -30,8 +30,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import org.tdgs.ph.R
 import org.tdgs.ph.data.Repository
 import org.tdgs.ph.ui.theme.LocalMetrics
 
@@ -55,7 +57,7 @@ fun Page(repo: Repository, title: String, subtitle: String? = null, back: (() ->
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
                     if (back != null) {
-                        IconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                        IconButton(onClick = back) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.common_back)) }
                     }
                     Column(Modifier.weight(1f).padding(start = if (back == null) 4.dp else 0.dp)) {
                         Text(title, style = MaterialTheme.typography.headlineSmall)

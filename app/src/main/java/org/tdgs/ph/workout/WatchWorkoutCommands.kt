@@ -25,6 +25,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CancellationException
 import org.tdgs.ph.R
 import java.util.UUID
+import org.tdgs.ph.Str
 
 internal val watchSports = listOf(Sport.run, Sport.walk, Sport.hike, Sport.cycle, Sport.strength,
     Sport.tennis, Sport.rowing, Sport.yoga, Sport.beat_saber, Sport.workout)
@@ -169,14 +170,14 @@ class WatchWorkoutCommands : BasePebbleListenerService() {
             if (Build.VERSION.SDK_INT >= 33 && context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
                 PackageManager.PERMISSION_GRANTED) return
             val manager = context.getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(NotificationChannel(CHANNEL, "Workout prompts", NotificationManager.IMPORTANCE_HIGH))
+            manager.createNotificationChannel(NotificationChannel(CHANNEL, Str.get(R.string.watchcmd_channel), NotificationManager.IMPORTANCE_HIGH))
             val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             val open = PendingIntent.getActivity(context, NOTIFICATION, phoneIntent(context, sport), flags)
             val dismiss = PendingIntent.getBroadcast(context, NOTIFICATION, dismissIntent(context), flags)
             val detected = when (sport) {
-                Sport.walk -> "Walk detected"
-                Sport.run -> "Run detected"
-                else -> "${sport.label} detected"
+                Sport.walk -> Str.get(R.string.watchcmd_walk)
+                Sport.run -> Str.get(R.string.watchcmd_run)
+                else -> Str.get(R.string.watchcmd_sport, sport.label)
             }
             manager.notify(NOTIFICATION, Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_launcher_mono)
@@ -184,13 +185,12 @@ class WatchWorkoutCommands : BasePebbleListenerService() {
                 // The phone may be locked when the walk is detected.
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setContentTitle(detected)
-                .setContentText("Tap to record on your phone")
+                .setContentText(Str.get(R.string.watchcmd_tap))
                 .setStyle(Notification.BigTextStyle().bigText(
-                    "Start recording on your phone to add GPS and your chest strap. " +
-                        "Press Start on your watch, or open this prompt."))
+                    Str.get(R.string.watchcmd_big)))
                 .setContentIntent(open)
-                .addAction(Notification.Action.Builder(null, "Start", open).build())
-                .addAction(Notification.Action.Builder(null, "Not now", dismiss).build())
+                .addAction(Notification.Action.Builder(null, Str.get(R.string.watchcmd_start), open).build())
+                .addAction(Notification.Action.Builder(null, Str.get(R.string.watchcmd_not_now), dismiss).build())
                 .setDeleteIntent(dismiss)
                 .setTimeoutAfter(120_000L)
                 .setAutoCancel(true)

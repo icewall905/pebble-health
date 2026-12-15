@@ -3,9 +3,11 @@ package org.tdgs.ph.workout
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import org.tdgs.ph.R
 import org.tdgs.ph.data.Api
 import org.tdgs.ph.data.Repository
 import org.tdgs.ph.data.Workout
@@ -30,7 +32,8 @@ internal fun DashboardActivityRemoval(repo: Repository, workout: Workout) {
         confirm = false
         repo.refresh()
     }
-    val action = if (workout.ignored) "Restore activity" else "Remove from dashboard"
+    val updateFailed = stringResource(R.string.remove_failed)
+    val action = stringResource(if (workout.ignored) R.string.remove_restore else R.string.remove_from_dashboard)
     TextButton(enabled = !busy, onClick = { confirm = true; error = null }) { Text(action) }
     if (confirm) {
         val hub by repo.settings.config.collectAsState(initial = null)
@@ -40,8 +43,7 @@ internal fun DashboardActivityRemoval(repo: Repository, workout: Workout) {
             title = { Text(action) },
             text = {
                 Column {
-                    Text(if (workout.ignored) "Return this activity to your history and training totals."
-                        else "Hide this activity from history and training totals. You can restore it from Show removed.")
+                    Text(stringResource(if (workout.ignored) R.string.remove_restore_text else R.string.remove_hide_text))
                     if (signIn && base != null) PlannerLogin(busy) { username, password ->
                         scope.launch {
                             busy = true
@@ -51,14 +53,14 @@ internal fun DashboardActivityRemoval(repo: Repository, workout: Workout) {
                                 api.login(username, password)
                                 apply(api)
                             } catch (e: CancellationException) { throw e }
-                            catch (e: Exception) { error = e.message ?: "Could not update activity." }
+                            catch (e: Exception) { error = e.message ?: updateFailed }
                             finally { busy = false }
                         }
                     }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
             },
-            dismissButton = { TextButton(enabled = !busy, onClick = { confirm = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(enabled = !busy, onClick = { confirm = false }) { Text(stringResource(R.string.common_cancel)) } },
             confirmButton = {
                 if (!signIn && base != null) TextButton(enabled = !busy, onClick = {
                     scope.launch {
@@ -67,7 +69,7 @@ internal fun DashboardActivityRemoval(repo: Repository, workout: Workout) {
                         try { apply(PlannerApi(base, repo.settings)) }
                         catch (e: CancellationException) { throw e }
                         catch (_: PlannerLoginRequired) { signIn = true }
-                        catch (e: Exception) { error = e.message ?: "Could not update activity." }
+                        catch (e: Exception) { error = e.message ?: updateFailed }
                         finally { busy = false }
                     }
                 }) { Text(action) }

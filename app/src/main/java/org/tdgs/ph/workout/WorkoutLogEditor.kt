@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import java.time.Instant
@@ -19,6 +20,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.UUID
+import org.tdgs.ph.R
 
 @Composable
 internal fun WorkoutLogEditor(existing: Workout?, saving: Boolean, lockMetrics: Boolean = false, close: () -> Unit, save: (Workout) -> Unit) {
@@ -43,11 +45,11 @@ internal fun WorkoutLogEditor(existing: Workout?, saving: Boolean, lockMetrics: 
     val validTime = elapsed != null && start >= 946684800000L && start + elapsed <= System.currentTimeMillis()
     AlertDialog(
         onDismissRequest = { if (!saving) close() },
-        title = { Text(if (existing == null) "Add past activity" else "Edit activity") },
+        title = { Text(if (existing == null) stringResource(R.string.wo_add_past_activity) else stringResource(R.string.wo_edit_activity)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (lockMetrics) {
-                    Text("${sport.label} · Synced to dashboard")
+                    Text(stringResource(R.string.log_synced, sport.label))
                 } else Box {
                     OutlinedButton(onClick = { types = true }, enabled = !saving) { Text(sport.label) }
                     DropdownMenu(expanded = types, onDismissRequest = { types = false }) {
@@ -57,7 +59,7 @@ internal fun WorkoutLogEditor(existing: Workout?, saving: Boolean, lockMetrics: 
                     }
                 }
                 OutlinedTextField(title, { title = it.take(100) }, Modifier.fillMaxWidth(), singleLine = true,
-                    enabled = !saving, label = { Text("Name (optional)") })
+                    enabled = !saving, label = { Text(stringResource(R.string.log_name_optional)) })
                 if (manual) {
                     OutlinedButton(onClick = { picker = "date" }, enabled = !saving) {
                         Text(dateTime.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)))
@@ -66,20 +68,20 @@ internal fun WorkoutLogEditor(existing: Workout?, saving: Boolean, lockMetrics: 
                         Text(dateTime.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)))
                     }
                     OutlinedTextField(minutes, { minutes = it.take(4) }, Modifier.fillMaxWidth(), singleLine = true,
-                        enabled = !saving, label = { Text("Duration in minutes") },
+                        enabled = !saving, label = { Text(stringResource(R.string.log_duration_in_minutes)) },
                         isError = !validTime,
                         supportingText = {
-                            if (!validTime) Text("Enter 1–2880 minutes and a time that has already ended.")
+                            if (!validTime) Text(stringResource(R.string.log_enter_1_2880_minutes))
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
                     OutlinedTextField(kilometers, { kilometers = it.take(12) }, Modifier.fillMaxWidth(), singleLine = true,
-                        enabled = !saving, label = { Text("Distance in km (optional)") },
+                        enabled = !saving, label = { Text(stringResource(R.string.log_distance_in_km_optional)) },
                         isError = !validDistance,
-                        supportingText = { if (!validDistance) Text("Check the distance for this duration.") },
+                        supportingText = { if (!validDistance) Text(stringResource(R.string.log_check_the_distance_for)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                 }
                 OutlinedTextField(notes, { notes = it.take(2000) }, Modifier.fillMaxWidth(),
-                    enabled = !saving, label = { Text("Notes (optional)") }, maxLines = 4)
+                    enabled = !saving, label = { Text(stringResource(R.string.log_notes_optional)) }, maxLines = 4)
             }
         },
         confirmButton = {
@@ -90,9 +92,9 @@ internal fun WorkoutLogEditor(existing: Workout?, saving: Boolean, lockMetrics: 
                 save(if (manual && elapsed != null) updated.copy(
                     start = start, end = start + elapsed, active = elapsed, manualDistance = meters,
                 ) else updated)
-            }) { Text(if (saving) "Saving…" else "Save activity") }
+            }) { Text(if (saving) stringResource(R.string.log_saving) else stringResource(R.string.log_save_activity)) }
         },
-        dismissButton = { TextButton(enabled = !saving, onClick = close) { Text("Cancel") } },
+        dismissButton = { TextButton(enabled = !saving, onClick = close) { Text(stringResource(R.string.common_cancel)) } },
     )
     if (picker == "date") {
         val state = rememberDatePickerState(initialSelectedDateMillis =
@@ -104,21 +106,21 @@ internal fun WorkoutLogEditor(existing: Workout?, saving: Boolean, lockMetrics: 
                     start = date.atTime(dateTime.toLocalTime()).atZone(zone).toInstant().toEpochMilli()
                 }
                 picker = ""
-            }) { Text("Set date") }
-        }, dismissButton = { TextButton(onClick = { picker = "" }) { Text("Cancel") } }) {
+            }) { Text(stringResource(R.string.log_set_date)) }
+        }, dismissButton = { TextButton(onClick = { picker = "" }) { Text(stringResource(R.string.common_cancel)) } }) {
             DatePicker(state)
         }
     }
     if (picker == "time") {
         val state = rememberTimePickerState(dateTime.hour, dateTime.minute,
             android.text.format.DateFormat.is24HourFormat(LocalContext.current))
-        AlertDialog(onDismissRequest = { picker = "" }, title = { Text("Start time") },
+        AlertDialog(onDismissRequest = { picker = "" }, title = { Text(stringResource(R.string.log_start_time)) },
             text = { TimeInput(state) },
             confirmButton = {
                 TextButton(onClick = {
                     start = dateTime.toLocalDate().atTime(state.hour, state.minute).atZone(zone).toInstant().toEpochMilli()
                     picker = ""
-                }) { Text("Set time") }
-            }, dismissButton = { TextButton(onClick = { picker = "" }) { Text("Cancel") } })
+                }) { Text(stringResource(R.string.log_set_time)) }
+            }, dismissButton = { TextButton(onClick = { picker = "" }) { Text(stringResource(R.string.common_cancel)) } })
     }
 }

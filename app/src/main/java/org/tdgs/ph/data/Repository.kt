@@ -9,6 +9,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
 import java.time.LocalDate
+import org.tdgs.ph.R
+import org.tdgs.ph.Str
 
 data class UiState(
     val dashboard: Dashboard? = null,
@@ -46,7 +48,7 @@ class Repository(context: Context, val settings: Settings, private val api: Api 
     }
 
     suspend fun refresh(): Result<Dashboard> = mutex.withLock {
-        val cfg = settings.current() ?: return Result.failure(ApiException("Hub not configured"))
+        val cfg = settings.current() ?: return Result.failure(ApiException(Str.get(R.string.err_hub_not_configured)))
         _state.value = _state.value.copy(loading = true, error = null)
         val result = runCatching {
             val text = api.dashboard(cfg, 42)
@@ -56,7 +58,7 @@ class Repository(context: Context, val settings: Settings, private val api: Api 
         }
         _state.value = result.fold(
             { UiState(it, false, null, System.currentTimeMillis() / 1000) },
-            { _state.value.copy(loading = false, error = it.message ?: "Refresh failed") },
+            { _state.value.copy(loading = false, error = it.message ?: Str.get(R.string.err_refresh_failed)) },
         )
         if (result.isSuccess) {
             intradayCache.clear()
@@ -84,9 +86,9 @@ class Repository(context: Context, val settings: Settings, private val api: Api 
         } catch (error: Exception) {
             if (settings.current() != cfg) return@withLock
             val message = when ((error as? ApiException)?.status) {
-                404 -> "Update your hub to use personal patterns."
-                401, 403 -> "Personal patterns require a hub API token with history:read access."
-                else -> "Could not refresh personal patterns."
+                404 -> Str.get(R.string.err_patterns_update_hub)
+                401, 403 -> Str.get(R.string.err_patterns_token)
+                else -> Str.get(R.string.err_patterns_refresh)
             }
             _insights.value = _insights.value.copy(error = message)
         }
@@ -94,14 +96,14 @@ class Repository(context: Context, val settings: Settings, private val api: Api 
 
     suspend fun intraday(date: LocalDate): Result<Intraday> {
         intradayCache[date.toString()]?.let { return Result.success(it) }
-        val cfg = settings.current() ?: return Result.failure(ApiException("Hub not configured"))
+        val cfg = settings.current() ?: return Result.failure(ApiException(Str.get(R.string.err_hub_not_configured)))
         return runCatching { Intraday.parse(api.intraday(cfg, date)) }.onSuccess { intradayCache[date.toString()] = it }
     }
 
     suspend fun daily(from: LocalDate, to: LocalDate): Result<List<DaySummary>> {
         val key = "$from..$to"
         dailyCache[key]?.let { return Result.success(it) }
-        val cfg = settings.current() ?: return Result.failure(ApiException("Hub not configured"))
+        val cfg = settings.current() ?: return Result.failure(ApiException(Str.get(R.string.err_hub_not_configured)))
         return runCatching { parseDaily(api.daily(cfg, from, to)) }.onSuccess { dailyCache[key] = it }
     }
 

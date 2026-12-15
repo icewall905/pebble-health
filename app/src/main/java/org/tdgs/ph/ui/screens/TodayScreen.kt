@@ -40,9 +40,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.tdgs.ph.R
 import org.tdgs.ph.data.Baseline
 import org.tdgs.ph.data.Baselines
 import org.tdgs.ph.data.Dashboard
@@ -54,6 +57,7 @@ import org.tdgs.ph.data.Repository
 import org.tdgs.ph.data.Tone
 import org.tdgs.ph.data.Workout
 import org.tdgs.ph.ui.Fmt
+import org.tdgs.ph.ui.ServerText
 import org.tdgs.ph.ui.components.Bar
 import org.tdgs.ph.ui.components.BarChart
 import org.tdgs.ph.ui.components.BigValue
@@ -97,11 +101,11 @@ fun TodayScreen(repo: Repository, open: (String) -> Unit) {
         repo.daily(day.minusDays(364), day).onSuccess { year = it }
     }
     val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
-    val title = today?.let { Fmt.dayLong(it) } ?: "Today"
-    val sub = d?.let { "Synced ${Fmt.ago(it.lastReceived?.let { r -> it.now - r })}" + (it.wearer?.let { w -> " · $w" } ?: "") }
+    val title = today?.let { Fmt.dayLong(it) } ?: stringResource(R.string.tab_today)
+    val sub = d?.let { stringResource(R.string.today_synced, Fmt.ago(it.lastReceived?.let { r -> it.now - r })) + (it.wearer?.let { w -> " · $w" } ?: "") }
     Page(repo, title, sub) {
         if (d == null || today == null) {
-            item { if (state.loading) Loading() else Empty(state.error ?: "Pull to load your data") }
+            item { if (state.loading) Loading() else Empty(state.error ?: stringResource(R.string.today_pull_to_load)) }
             return@Page
         }
         item { StatusRow(d) }
@@ -137,10 +141,11 @@ private fun StatusRow(d: Dashboard) {
     val pct = b.percent ?: b.lastPercent
     val left = if (b.percent != null && b.status != "stale") b.runtimeHours?.let { it * b.percent / 100 / 24 } else null
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatusChip("Upload", Fmt.ago(d.lastReceived?.let { d.now - it }), m.battery)
-        StatusChip("Battery", (pct?.let { "$it%" } ?: "—") + (left?.let { " · ~${Fmt.int(it)} d" } ?: "") +
-            (if (b.status == "stale") " (stale)" else ""), m.battery)
-        StatusChip("HR coverage", d.hrCoveragePct?.let { "${Fmt.dec(it, 0)}%" } ?: "—", m.heart)
+        StatusChip(stringResource(R.string.today_chip_upload), Fmt.ago(d.lastReceived?.let { d.now - it }), m.battery)
+        StatusChip(stringResource(R.string.today_chip_battery), (pct?.let { "$it%" } ?: "—") +
+            (left?.let { " · " + stringResource(R.string.today_battery_days, Fmt.int(it)) } ?: "") +
+            (if (b.status == "stale") " (" + stringResource(R.string.today_stale) + ")" else ""), m.battery)
+        StatusChip(stringResource(R.string.today_chip_hr_coverage), d.hrCoveragePct?.let { "${Fmt.dec(it, 0)}%" } ?: "—", m.heart)
     }
 }
 
@@ -154,13 +159,13 @@ private fun BriefingStrip(b: org.tdgs.ph.data.BriefingPage) {
             Spacer(Modifier.width(10.dp))
             Text(b.headline ?: b.summary ?: "", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f),
                 maxLines = if (open) 6 else 1, overflow = TextOverflow.Ellipsis)
-            Text(if (open) "Less" else "More", style = MaterialTheme.typography.labelSmall, color = m.muted)
+            Text(stringResource(if (open) R.string.today_less else R.string.today_more), style = MaterialTheme.typography.labelSmall, color = m.muted)
         }
         if (open) {
             b.summary?.takeIf { b.headline != null }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = m.muted, modifier = Modifier.padding(top = 8.dp)) }
             b.highlights.forEach { Text("•  $it", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
-            b.focus?.let { Note("Focus today: $it") }
-            Note("Written by a language model from your computed numbers.")
+            b.focus?.let { Note(stringResource(R.string.today_focus, it)) }
+            Note(stringResource(R.string.today_written_by_ai))
         }
     }
 }
@@ -172,7 +177,7 @@ private fun TimelineCard(d: Dashboard, today: LocalDate, open: (String) -> Unit)
     val start = today.atStartOfDay(zone).toEpochSecond() - 6 * 3600
     val end = today.plusDays(1).atStartOfDay(zone).toEpochSecond()
     PhCard(onClick = { open("metric/heart") }) {
-        CardHeader("Last night and today", Icons.Rounded.Timeline, m.heart, "18:00 → 24:00")
+        CardHeader(stringResource(R.string.today_last_night_and_today), Icons.Rounded.Timeline, m.heart, "18:00 → 24:00")
         Spacer(Modifier.height(10.dp))
         DayRibbon(start, end, d.now, d.tz, d.observations, d.nights, d.workouts, d.stressPoints, d.oxygenReadings, d.hrMax,
             onWorkout = { open("activity/${it.id}") })
@@ -186,27 +191,25 @@ private fun ReadinessPanel(d: Dashboard, modifier: Modifier, onClick: () -> Unit
     val r = d.readinessDetail
     val focus = d.briefing.firstOrNull { it.key == "today" }?.takeUnless { d.briefingNeedsRefresh }?.focus
     PhCard(modifier, onClick) {
-        CardHeader("Readiness", Icons.Rounded.Bolt, m.readiness,
-            when { r.stockEstimate -> "Estimate"; r.provisional -> "Provisional"; else -> "Experimental" })
+        CardHeader(stringResource(R.string.today_readiness), Icons.Rounded.Bolt, m.readiness,
+            stringResource(when { r.stockEstimate -> R.string.today_estimate; r.provisional -> R.string.today_provisional; else -> R.string.today_experimental }))
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Ring((r.score ?: 0) / 100f, m.readiness, size = 96.dp, stroke = 9.dp) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(r.score?.toString() ?: "–", style = MaterialTheme.typography.headlineSmall)
-                    Text(if (r.sleepOnly) "sleep only" else Fmt.readinessWord(r.score), style = MaterialTheme.typography.labelSmall, color = m.muted)
+                    Text(if (r.sleepOnly) stringResource(R.string.today_sleep_only) else Fmt.readinessWord(r.score), style = MaterialTheme.typography.labelSmall, color = m.muted)
                 }
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 r.components.forEach { c ->
-                    ComponentMeter(COMPONENT_NAMES[c.key] ?: c.key.replace('_', ' '), c.score, m.readiness, c.detail, c.weight)
+                    ComponentMeter(ServerText.component(c.key), c.score, m.readiness, c.detail, c.weight)
                 }
             }
         }
-        focus?.let { Note("Focus today: $it") } ?: r.reason?.let { Note(it) }
+        focus?.let { Note(stringResource(R.string.today_focus, it)) } ?: r.reason?.let { Note(it) }
     }
 }
-
-val COMPONENT_NAMES = mapOf("hrv" to "HRV", "resting_hr" to "Resting heart rate", "sleep" to "Sleep", "training_load" to "Training load")
 
 @Composable
 private fun SleepPanel(d: Dashboard, modifier: Modifier, onClick: () -> Unit) {
@@ -223,21 +226,21 @@ private fun SleepPanel(d: Dashboard, modifier: Modifier, onClick: () -> Unit) {
     val usualBed = Baselines.median(prior.map { minutes(it.onset!!, true) })
     val usualUp = Baselines.median(prior.map { minutes(it.wake!!, false) })
     PhCard(modifier, onClick) {
-        CardHeader("Sleep", Icons.Rounded.Bedtime, m.sleep, d.sleep.score?.let { "Score $it · ${Fmt.sleepWord(it)}" })
+        CardHeader(stringResource(R.string.today_sleep), Icons.Rounded.Bedtime, m.sleep, d.sleep.score?.let { stringResource(R.string.today_sleep_score, it, Fmt.sleepWord(it)) })
         Spacer(Modifier.height(10.dp))
         if (n == null) {
-            Text("No sleep recorded for last night yet", style = MaterialTheme.typography.bodyMedium, color = m.muted)
+            Text(stringResource(R.string.today_no_sleep), style = MaterialTheme.typography.bodyMedium, color = m.muted)
             return@PhCard
         }
         val need = d.sleep.needS
-        BigValue(Fmt.hm(n.sleepS), sub = need?.let { val diff = n.sleepS - it; "${if (diff >= 0) "+" else "−"}${Fmt.hm(kotlin.math.abs(diff))} vs need of ${Fmt.hm(it)}" })
+        BigValue(Fmt.hm(n.sleepS), sub = need?.let { val diff = n.sleepS - it; stringResource(R.string.today_sleep_vs_need, (if (diff >= 0) "+" else "−") + Fmt.hm(kotlin.math.abs(diff)), Fmt.hm(it)) })
         StatRow(
-            "Bed" to "${Fmt.clock(n.onset, d.tz)}",
-            "Up" to "${Fmt.clock(n.wake, d.tz)}",
-            "Restful" to (n.restfulS?.let { "${Fmt.int(it * 100.0 / n.sleepS.coerceAtLeast(1))}%" } ?: "—"),
+            stringResource(R.string.today_bed) to "${Fmt.clock(n.onset, d.tz)}",
+            stringResource(R.string.today_up) to "${Fmt.clock(n.wake, d.tz)}",
+            stringResource(R.string.word_restful) to (n.restfulS?.let { "${Fmt.int(it * 100.0 / n.sleepS.coerceAtLeast(1))}%" } ?: "—"),
         )
-        Text("Usually ${clockOf(usualBed)} → ${clockOf(usualUp)}" +
-            (d.sleepRegularitySdMin?.let { " · timing spread ±${Fmt.int(it)} min" } ?: ""),
+        Text(stringResource(R.string.today_usually, clockOf(usualBed), clockOf(usualUp)) +
+            (d.sleepRegularitySdMin?.let { " · " + stringResource(R.string.today_timing_spread, Fmt.int(it)) } ?: ""),
             style = MaterialTheme.typography.labelSmall, color = m.muted, modifier = Modifier.padding(top = 6.dp))
         val last14 = d.nights.takeLast(14)
         if (last14.size >= 3) {
@@ -245,7 +248,7 @@ private fun SleepPanel(d: Dashboard, modifier: Modifier, onClick: () -> Unit) {
                 goal = need?.let { it / 3600.0 }, height = 70.dp, valueText = { "${Fmt.dec(it)} h" }, labelEvery = 4,
                 stacked = last14.map { it.restfulS?.div(3600.0) }, stackedColor = m.restful)
         }
-        if (n.estimated) Note("Estimated from quiet minutes: the watch exported no complete sleep session for this night.")
+        if (n.estimated) Note(stringResource(R.string.today_sleep_estimated))
     }
 }
 
@@ -279,29 +282,26 @@ private fun RecoverySignals(d: Dashboard, modifier: Modifier, open: (String) -> 
     val strainFresh = d.strainMeasuredAt?.let { d.now - it in 0..36 * 3600 } == true
     val stressNow = d.stress.score ?: d.stressToday
     PhCard(modifier) {
-        CardHeader("Recovery signals", Icons.Rounded.MonitorHeart, m.readiness, "14 nights", chevron = false)
+        CardHeader(stringResource(R.string.today_recovery_signals), Icons.Rounded.MonitorHeart, m.readiness, stringResource(R.string.today_14_nights), chevron = false)
         Spacer(Modifier.height(4.dp))
-        SignalRow("HRV last night",
-            listOfNotNull(hrv.status?.let { HRV_WORDS[it] ?: it.replace('_', ' ') },
-                if (hrv.lowMs != null && hrv.highMs != null) "usual ${Fmt.int(hrv.lowMs)}–${Fmt.int(hrv.highMs)}" else null,
-                if (hrv.estimate) "estimate" else null).joinToString(" · "),
+        SignalRow(stringResource(R.string.today_sig_hrv),
+            listOfNotNull(hrv.status?.let { ServerText.hrvStatus(it) ?: it.replace('_', ' ') },
+                if (hrv.lowMs != null && hrv.highMs != null) stringResource(R.string.today_usual_range, Fmt.int(hrv.lowMs), Fmt.int(hrv.highMs)) else null,
+                if (hrv.estimate) stringResource(R.string.today_estimate_lc) else null).joinToString(" · "),
             hrv.lastNightMs?.let { "${Fmt.int(it)} ms" }, span.map { hrvBy[it]?.rmssdMs }, m.readiness,
             if (hrv.lowMs != null && hrv.highMs != null) hrv.lowMs to hrv.highMs else null) { open("metric/recovery") }
-        SignalRow("Overnight pulse", if (d.stockMode) "stock estimate" else "spot pulse",
+        SignalRow(stringResource(R.string.today_sig_overnight_pulse), stringResource(if (d.stockMode) R.string.today_stock_estimate else R.string.today_spot_pulse),
             d.overnightPulse.lastOrNull()?.value?.let { "${Fmt.dec(it)} bpm" }, span.map { pulseBy[it]?.value }, m.heart) { open("metric/recovery") }
-        SignalRow("Pulse during sleep", null, sleepPulseBy[d.today]?.value?.let { "${Fmt.dec(it)} bpm" },
+        SignalRow(stringResource(R.string.today_sig_sleep_pulse), null, sleepPulseBy[d.today]?.value?.let { "${Fmt.dec(it)} bpm" },
             span.map { sleepPulseBy[it]?.value }, m.heart) { open("metric/recovery") }
-        SignalRow("SpO₂ overnight", ox?.let { "low ${Fmt.int(it.min)}% · ${it.count} readings" } ?: "no readings today",
+        SignalRow(stringResource(R.string.today_sig_spo2), ox?.let { pluralStringResource(R.plurals.today_spo2_note, it.count, Fmt.int(it.min), it.count) } ?: stringResource(R.string.today_no_readings),
             ox?.mean?.let { "${Fmt.dec(it)}%" }, span.map { oxBy[it]?.mean }, m.oxygen) { open("metric/oxygen") }
-        if (d.stockMode) SignalRow("Overnight strain", "estimate, not mental stress",
+        if (d.stockMode) SignalRow(stringResource(R.string.today_sig_strain), stringResource(R.string.today_strain_note),
             d.strainScore?.takeIf { strainFresh }?.let { "$it / 100" }, emptyList(), m.stress) { open("metric/recovery") }
-        SignalRow("Daytime stress", "quiet-pulse estimate", stressNow?.let { "$it / 100" },
+        SignalRow(stringResource(R.string.today_sig_stress), stringResource(R.string.today_stress_note), stressNow?.let { "$it / 100" },
             span.map { stressBy[it]?.score?.toDouble() }, m.stress) { open("metric/stress") }
     }
 }
-
-val HRV_WORDS = mapOf("balanced" to "Balanced", "unbalanced_low" to "Unbalanced, low", "unbalanced_high" to "Unbalanced, high",
-    "low" to "Low", "insufficient" to "Not enough nights", "baseline_building" to "Building baseline")
 
 @Composable
 private fun ActivityPanel(d: Dashboard, intraday: Intraday?, report: InsightsReport?, goal: Int, modifier: Modifier, onClick: () -> Unit) {
@@ -310,27 +310,27 @@ private fun ActivityPanel(d: Dashboard, intraday: Intraday?, report: InsightsRep
     val usual = report?.metrics?.firstOrNull { it.key == "steps" }?.baselineMedian
     val hourly = intraday?.let { i -> (0 until 24).map { h -> i.points.filter { p -> (p.ts - i.start) / 3600 == h.toLong() }.sumOf { it.steps ?: 0 }.toDouble() } }
     PhCard(modifier, onClick) {
-        CardHeader("Activity today", Icons.AutoMirrored.Rounded.DirectionsWalk, m.steps, "Goal ${Fmt.int(goal)}")
+        CardHeader(stringResource(R.string.today_activity_today), Icons.AutoMirrored.Rounded.DirectionsWalk, m.steps, stringResource(R.string.today_goal, Fmt.int(goal)))
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
             Ring((steps ?: 0) / goal.toFloat(), m.steps, size = 96.dp, stroke = 9.dp) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(Fmt.int(steps), style = MaterialTheme.typography.titleLarge)
-                    Text("${(steps ?: 0) * 100 / goal}% of goal", style = MaterialTheme.typography.labelSmall, color = m.muted)
+                    Text(stringResource(R.string.today_pct_of_goal, (steps ?: 0) * 100 / goal), style = MaterialTheme.typography.labelSmall, color = m.muted)
                 }
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                usual?.let { Text("${Fmt.int((steps ?: 0) * 100.0 / it)}% of your usual ${Fmt.int(it)}", style = MaterialTheme.typography.bodySmall, color = m.muted) }
-                Text("${Fmt.km(d.distanceTodayM)} · ${Fmt.hm(d.activeSecondsToday)} active", style = MaterialTheme.typography.bodySmall)
-                Text("${Fmt.int((d.activeKcalToday ?: 0.0) + (d.restingKcalToday ?: 0.0))} kcal (${Fmt.int(d.activeKcalToday)} active)",
+                usual?.let { Text(stringResource(R.string.today_pct_of_usual, Fmt.int((steps ?: 0) * 100.0 / it), Fmt.int(it)), style = MaterialTheme.typography.bodySmall, color = m.muted) }
+                Text(stringResource(R.string.today_dist_active, Fmt.km(d.distanceTodayM), Fmt.hm(d.activeSecondsToday)), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.today_kcal, Fmt.int((d.activeKcalToday ?: 0.0) + (d.restingKcalToday ?: 0.0)), Fmt.int(d.activeKcalToday)),
                     style = MaterialTheme.typography.bodySmall)
                 val goalMin = d.intensityGoal ?: 150.0
-                Text("Intensity ${Fmt.int(d.intensityWeek)} / ${Fmt.int(goalMin)} min this week", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.today_intensity_week, Fmt.int(d.intensityWeek), Fmt.int(goalMin)), style = MaterialTheme.typography.bodySmall)
                 ProgressBar(((d.intensityWeek ?: 0.0) / goalMin).toFloat(), m.intensity)
             }
         }
         if (hourly != null && hourly.any { it > 0 }) {
-            Text("Steps per hour", style = MaterialTheme.typography.labelSmall, color = m.muted, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+            Text(stringResource(R.string.today_steps_per_hour), style = MaterialTheme.typography.labelSmall, color = m.muted, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
             Sparkline(hourly, m.steps, Modifier.fillMaxWidth().height(40.dp), bars = true)
         }
     }
@@ -341,10 +341,10 @@ private fun TilesHeader(onAll: () -> Unit) {
     val m = LocalMetrics.current
     Row(Modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text("Compared with your usual", style = MaterialTheme.typography.titleMedium)
-            Text("Last 7 days against the 4 weeks before; band = your usual range", style = MaterialTheme.typography.labelSmall, color = m.muted)
+            Text(stringResource(R.string.today_compared_title), style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.today_compared_sub), style = MaterialTheme.typography.labelSmall, color = m.muted)
         }
-        Text("Patterns", style = MaterialTheme.typography.labelSmall, color = m.readiness, modifier = Modifier.clickable(onClick = onAll).padding(8.dp))
+        Text(stringResource(R.string.today_patterns), style = MaterialTheme.typography.labelSmall, color = m.readiness, modifier = Modifier.clickable(onClick = onAll).padding(8.dp))
     }
 }
 
@@ -362,14 +362,14 @@ private fun LazyListScope.baselineTiles(d: Dashboard, report: InsightsReport?, t
     item {
         val m = LocalMetrics.current
         val defs = listOf(
-            TileDef("steps", "Steps", m.steps, "metric/steps", 1, "", "steps", false, { Fmt.int(it) }, { daily[it]?.steps?.toDouble() }, true),
-            TileDef("sleep", "Sleep", m.sleep, "metric/sleep", 1, "", "sleep_minutes", false, { Fmt.hm((it * 60).toInt()) }, { nights[it]?.sleepS?.div(60.0) }, false),
-            TileDef("hrv", "HRV", m.readiness, "metric/recovery", 1, "ms", "rmssd_ms", true, { Fmt.int(it) }, { hrv[it]?.rmssdMs }, false),
-            TileDef("pulse", "Overnight pulse", m.heart, "metric/recovery", -1, "bpm", "overnight_pulse", true, { Fmt.dec(it) }, { pulse[it]?.value }, false),
-            TileDef("active", "Active minutes", m.intensity, "metric/intensity", 1, "min", "active_minutes", false, { Fmt.int(it) }, { daily[it]?.activeMinutes?.toDouble() }, true),
-            TileDef("weight", "Weight", m.weight, "metric/weight", 0, "kg", "weight_kg", false, { Fmt.dec(it) }, { weight[it]?.kg }, false),
-            TileDef("spo2", "SpO₂", m.oxygen, "metric/oxygen", 1, "%", null, true, { Fmt.dec(it) }, { ox[it]?.mean }, false),
-            TileDef("stress", "Daytime stress", m.stress, "metric/stress", -1, "/100", null, true, { Fmt.int(it) }, { stress[it]?.score?.toDouble() }, false),
+            TileDef("steps", stringResource(R.string.tile_steps), m.steps, "metric/steps", 1, "", "steps", false, { Fmt.int(it) }, { daily[it]?.steps?.toDouble() }, true),
+            TileDef("sleep", stringResource(R.string.tile_sleep), m.sleep, "metric/sleep", 1, "", "sleep_minutes", false, { Fmt.hm((it * 60).toInt()) }, { nights[it]?.sleepS?.div(60.0) }, false),
+            TileDef("hrv", stringResource(R.string.tile_hrv), m.readiness, "metric/recovery", 1, "ms", "rmssd_ms", true, { Fmt.int(it) }, { hrv[it]?.rmssdMs }, false),
+            TileDef("pulse", stringResource(R.string.tile_pulse), m.heart, "metric/recovery", -1, "bpm", "overnight_pulse", true, { Fmt.dec(it) }, { pulse[it]?.value }, false),
+            TileDef("active", stringResource(R.string.tile_active), m.intensity, "metric/intensity", 1, "min", "active_minutes", false, { Fmt.int(it) }, { daily[it]?.activeMinutes?.toDouble() }, true),
+            TileDef("weight", stringResource(R.string.tile_weight), m.weight, "metric/weight", 0, "kg", "weight_kg", false, { Fmt.dec(it) }, { weight[it]?.kg }, false),
+            TileDef("spo2", stringResource(R.string.tile_spo2), m.oxygen, "metric/oxygen", 1, "%", null, true, { Fmt.dec(it) }, { ox[it]?.mean }, false),
+            TileDef("stress", stringResource(R.string.tile_stress), m.stress, "metric/stress", -1, "/100", null, true, { Fmt.int(it) }, { stress[it]?.score?.toDouble() }, false),
         )
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             defs.chunked(perRow).forEach { row ->
@@ -397,7 +397,7 @@ private fun BaselineTile(def: TileDef, b: Baseline, series: List<Double?>, modif
     PhCard(modifier, onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(def.label, style = MaterialTheme.typography.labelSmall, color = m.muted, modifier = Modifier.weight(1f), maxLines = 1)
-            if (def.estimate) Text("est.", style = MaterialTheme.typography.labelSmall, color = m.muted)
+            if (def.estimate) Text(stringResource(R.string.today_est), style = MaterialTheme.typography.labelSmall, color = m.muted)
         }
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 2.dp)) {
             Text(b.recent?.let(def.format) ?: "—", style = MaterialTheme.typography.titleLarge, color = def.color.takeIf { b.recent != null } ?: m.muted)
@@ -406,8 +406,9 @@ private fun BaselineTile(def: TileDef, b: Baseline, series: List<Double?>, modif
         }
         val diff = b.diff
         Text(
-            if (diff == null) "baseline building · ${b.baseDays} days"
-            else "${if (diff > 0) "↑" else if (diff < 0) "↓" else "→"} ${def.format(kotlin.math.abs(diff))}${if (def.unit.isNotEmpty() && def.unit != "/100") " ${def.unit}" else ""} · ${if (b.outside) "outside usual" else "within usual"}",
+            if (diff == null) pluralStringResource(R.plurals.today_baseline_building, b.baseDays, b.baseDays)
+            else "${if (diff > 0) "↑" else if (diff < 0) "↓" else "→"} ${def.format(kotlin.math.abs(diff))}${if (def.unit.isNotEmpty() && def.unit != "/100") " ${def.unit}" else ""} · " +
+                stringResource(if (b.outside) R.string.today_outside_usual else R.string.today_within_usual),
             style = MaterialTheme.typography.labelSmall, color = toneColor, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         val band = if (b.low != null && b.high != null) b.low to b.high else null
@@ -420,16 +421,16 @@ private fun TrainingPanel(d: Dashboard, modifier: Modifier, onClick: () -> Unit)
     val m = LocalMetrics.current
     val week = sessions(d.workouts.filter { !it.ignored && it.start >= d.now - 7 * 86400 })
     PhCard(modifier, onClick) {
-        CardHeader("Training", Icons.Rounded.FitnessCenter, m.intensity, if (d.trainingStatus != "ready") "Building baseline" else null)
-        StatRow("Sessions" to "${week.size}", "Time" to Fmt.hm(week.sumOf { it.seconds }),
-            "Intensity" to "${Fmt.int(d.intensityWeek)} min")
+        CardHeader(stringResource(R.string.today_training), Icons.Rounded.FitnessCenter, m.intensity, if (d.trainingStatus != "ready") stringResource(R.string.today_building_baseline) else null)
+        StatRow(stringResource(R.string.today_sessions) to "${week.size}", stringResource(R.string.today_time) to Fmt.hm(week.sumOf { it.seconds }),
+            stringResource(R.string.today_intensity) to "${Fmt.int(d.intensityWeek)} min")
         val days = d.intensityDays.takeLast(7)
         if (days.isNotEmpty()) {
             BarChart(days.map { Bar(Fmt.weekday(LocalDate.parse(it.date)), it.total) }, m.intensity, Modifier.padding(top = 8.dp),
                 height = 60.dp, valueText = { "${Fmt.int(it)} min" })
         }
-        if (d.trainingStatus == "ready") StatRow("Acute" to Fmt.int(d.acuteLoad), "Chronic" to Fmt.int(d.chronicLoad), "VO₂max" to Fmt.dec(d.vo2max))
-        else Note("Training load needs 42 confirmed days. VO₂max estimate ${Fmt.dec(d.vo2max)}.")
+        if (d.trainingStatus == "ready") StatRow(stringResource(R.string.today_acute) to Fmt.int(d.acuteLoad), stringResource(R.string.today_chronic) to Fmt.int(d.chronicLoad), "VO₂max" to Fmt.dec(d.vo2max))
+        else Note(stringResource(R.string.today_training_load_needs, Fmt.dec(d.vo2max)))
     }
 }
 
@@ -453,15 +454,15 @@ private fun LatestActivity(d: Dashboard, modifier: Modifier, open: (String) -> U
     val all = sessions(d.workouts.filter { !it.ignored && it.start <= d.now }).sortedByDescending { it.start }
     val w = all.firstOrNull()
     PhCard(modifier, onClick = { if (w != null) open("activity/${w.id}") else open("activities") }) {
-        CardHeader("Latest activity", Icons.Rounded.Favorite, m.intensity, w?.let { Fmt.dateTime(it.start, d.tz) })
+        CardHeader(stringResource(R.string.today_latest_activity), Icons.Rounded.Favorite, m.intensity, w?.let { Fmt.dateTime(it.start, d.tz) })
         Spacer(Modifier.height(8.dp))
-        if (w == null) { Text("No workouts yet", style = MaterialTheme.typography.bodyMedium, color = m.muted); return@PhCard }
+        if (w == null) { Text(stringResource(R.string.today_no_workouts), style = MaterialTheme.typography.bodyMedium, color = m.muted); return@PhCard }
         BigValue(Fmt.kind(w.kind), sub = listOfNotNull(Fmt.hm(w.activeSeconds ?: w.seconds), w.distanceM?.let { Fmt.km(it) },
-            w.rpe?.let { "effort ${Fmt.int(it)}/10" }).joinToString(" · "))
+            w.rpe?.let { stringResource(R.string.today_effort, Fmt.int(it)) }).joinToString(" · "))
         val hr = d.observations.filter { it.hr != null && it.ts in w.start..(w.start + w.seconds) }.map { it.hr!!.toDouble() }
         if (hr.size > 5) {
             Sparkline(hr, m.heart, Modifier.fillMaxWidth().height(36.dp).padding(top = 8.dp))
-            Text("Avg ${Fmt.int(hr.average())} · max ${Fmt.int(hr.max())} bpm", style = MaterialTheme.typography.labelSmall, color = m.muted)
+            Text(stringResource(R.string.today_avg_max, Fmt.int(hr.average()), Fmt.int(hr.max())), style = MaterialTheme.typography.labelSmall, color = m.muted)
         }
         all.drop(1).take(3).forEach { o ->
             Row(Modifier.fillMaxWidth().clickable { open("activity/${o.id}") }.padding(top = 6.dp)) {
@@ -483,18 +484,18 @@ private fun YearPanel(year: List<DaySummary>?, today: LocalDate, onClick: () -> 
         else -> { s -> s.steps?.toDouble() }
     }
     PhCard {
-        CardHeader("Your year", Icons.Rounded.CalendarMonth, colors[metric], chevron = false)
+        CardHeader(stringResource(R.string.today_your_year), Icons.Rounded.CalendarMonth, colors[metric], chevron = false)
         Spacer(Modifier.height(8.dp))
-        Segmented(listOf("Steps", "Active min", "Resting HR"), metric, { metric = it })
+        Segmented(listOf(stringResource(R.string.today_year_steps), stringResource(R.string.today_year_active), stringResource(R.string.today_year_resting_hr)), metric, { metric = it })
         Spacer(Modifier.height(10.dp))
         if (year == null) { Loading(80); return@PhCard }
         val byDate = year.associateBy { it.date }
         val days = (364 downTo 0).map { today.minusDays(it.toLong()) }.map { it to byDate[it.toString()]?.let(pick) }
         Heatmap(days, colors[metric], onPick = { onClick() })
         val vals = days.mapNotNull { it.second }
-        StatRow("Days recorded" to "${vals.size}", "Average" to Fmt.int(vals.average().takeIf { vals.isNotEmpty() }),
-            (if (metric == 2) "Lowest" else "Best") to Fmt.int(if (metric == 2) vals.minOrNull() else vals.maxOrNull()))
-        Note("Darker is higher, relative to your own year. Empty days had no recorded minutes.")
+        StatRow(stringResource(R.string.today_days_recorded) to "${vals.size}", stringResource(R.string.today_average) to Fmt.int(vals.average().takeIf { vals.isNotEmpty() }),
+            stringResource(if (metric == 2) R.string.today_lowest else R.string.today_best) to Fmt.int(if (metric == 2) vals.minOrNull() else vals.maxOrNull()))
+        Note(stringResource(R.string.today_year_note))
     }
 }
 
@@ -504,10 +505,9 @@ private fun LazyListScope.coverageHint(d: Dashboard) {
     item {
         val m = LocalMetrics.current
         PhCard {
-            CardHeader("Heart rate coverage", Icons.Rounded.Info, m.stress, "${Fmt.dec(pct, 0)}% of minutes", chevron = false)
+            CardHeader(stringResource(R.string.today_hr_coverage_title), Icons.Rounded.Info, m.stress, stringResource(R.string.today_hr_coverage_trailing, Fmt.dec(pct, 0)), chevron = false)
             Text(
-                "Only ${Fmt.dec(pct, 0)}% of today's minutes carry a heart-rate reading. On the watch, open Settings → Health → " +
-                    "Heart rate monitoring and choose the most frequent interval; scores and stress need continuous readings.",
+                stringResource(R.string.today_hr_coverage_text, Fmt.dec(pct, 0)),
                 style = MaterialTheme.typography.bodySmall, color = m.muted, modifier = Modifier.padding(top = 8.dp),
             )
         }

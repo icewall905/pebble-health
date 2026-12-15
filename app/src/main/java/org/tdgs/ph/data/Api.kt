@@ -14,6 +14,8 @@ import okhttp3.Request
 import java.io.IOException
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
+import org.tdgs.ph.R
+import org.tdgs.ph.Str
 
 class ApiException(message: String, val status: Int? = null) : IOException(message)
 
@@ -44,35 +46,35 @@ class Api(private val client: OkHttpClient = defaultClient) {
             val confirmation = runCatching { Json.parseToJsonElement(response.body.string()) as? JsonObject }.getOrNull()
             val expected = "phone:" + (payload["id"] as? JsonPrimitive)?.content
             if ((confirmation?.get("id") as? JsonPrimitive)?.content != expected) {
-                throw ApiException("The dashboard did not confirm the workout")
+                throw ApiException(Str.get(R.string.err_workout_not_confirmed))
             }
         }
     }
 
     private fun uploadRequest(cfg: HubConfig, path: String): Request.Builder {
-        val base = normalize(cfg.baseUrl) ?: throw ApiException("Invalid hub address")
+        val base = normalize(cfg.baseUrl) ?: throw ApiException(Str.get(R.string.err_invalid_hub))
         return Request.Builder().url(base.newBuilder().addPathSegments("fitness/$path").build())
             .header("Authorization", "Bearer ${cfg.token}")
             .header("Accept", "application/json")
     }
 
     private fun uploadError(code: Int) = ApiException(when (code) {
-        401, 403 -> "The hub rejected the history upload token."
-        404, 405 -> "Update your Pebble Health hub to enable phone workout uploads."
-        409 -> "The dashboard already has a different workout with this ID."
-        else -> "The hub returned HTTP $code."
+        401, 403 -> Str.get(R.string.err_upload_token)
+        404, 405 -> Str.get(R.string.err_upload_update_hub)
+        409 -> Str.get(R.string.err_upload_conflict)
+        else -> Str.get(R.string.err_hub_http, code)
     }, code)
 
     private suspend fun get(cfg: HubConfig, path: String, query: HttpUrl.Builder.() -> Unit): String = withContext(Dispatchers.IO) {
-        val base = normalize(cfg.baseUrl) ?: throw ApiException("Invalid hub address")
+        val base = normalize(cfg.baseUrl) ?: throw ApiException(Str.get(R.string.err_invalid_hub))
         val url = base.newBuilder().addPathSegments("api/v1/$path").apply(query).build()
         val req = Request.Builder().url(url).header("Authorization", "Bearer ${cfg.token}").header("Accept", "application/json").build()
         client.newCall(req).execute().use { r ->
             val body = r.body.string()
             when {
                 r.isSuccessful -> body
-                r.code == 401 || r.code == 403 -> throw ApiException("The hub rejected the API token", r.code)
-                else -> throw ApiException("Hub returned HTTP ${r.code}", r.code)
+                r.code == 401 || r.code == 403 -> throw ApiException(Str.get(R.string.err_api_token), r.code)
+                else -> throw ApiException(Str.get(R.string.err_hub_http_short, r.code), r.code)
             }
         }
     }

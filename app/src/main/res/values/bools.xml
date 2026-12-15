@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- English puts sport names in lower case mid-sentence ("Start running"); German nouns keep their capital. -->
+    <bool name="sport_lowercase_in_sentence">true</bool>
+</resources>

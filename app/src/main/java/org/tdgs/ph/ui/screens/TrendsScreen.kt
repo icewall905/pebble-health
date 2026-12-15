@@ -28,8 +28,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import org.tdgs.ph.R
 import org.tdgs.ph.data.DaySummary
 import org.tdgs.ph.data.Prefs
 import org.tdgs.ph.data.Repository
@@ -57,8 +60,8 @@ fun TrendsScreen(repo: Repository, open: (String) -> Unit) {
         days = null
         repo.daily(today.minusDays(span - 1), today).onSuccess { days = it }
     }
-    Page(repo, "Trends", "Weekly averages") {
-        item { Segmented(listOf("12 weeks", "6 months", "1 year"), range, { range = it }) }
+    Page(repo, stringResource(R.string.tab_trends), stringResource(R.string.trends_weekly_averages)) {
+        item { Segmented(listOf(stringResource(R.string.trends_12_weeks), stringResource(R.string.trends_6_months), stringResource(R.string.trends_1_year)), range, { range = it }) }
         val list = days
         if (list == null) { item { Loading() }; return@Page }
         val weeks = list.groupBy { LocalDate.parse(it.date).with(DayOfWeek.MONDAY) }.toSortedMap()
@@ -67,7 +70,7 @@ fun TrendsScreen(repo: Repository, open: (String) -> Unit) {
         item {
             val m = LocalMetrics.current
             PhCard(onClick = { open("metric/steps") }) {
-                CardHeader("Steps per day", Icons.AutoMirrored.Rounded.DirectionsWalk, m.steps)
+                CardHeader(stringResource(R.string.trends_steps_per_day), Icons.AutoMirrored.Rounded.DirectionsWalk, m.steps)
                 Spacer(Modifier.height(8.dp))
                 BarChart(weeks.map { (w, ds) -> Bar(label(w), ds.mapNotNull { it.steps }.takeIf { it.isNotEmpty() }?.average()) },
                     m.steps, goal = prefs.stepGoal.toDouble(), labelEvery = every, height = 140.dp)
@@ -76,7 +79,7 @@ fun TrendsScreen(repo: Repository, open: (String) -> Unit) {
         item {
             val m = LocalMetrics.current
             PhCard(onClick = { open("metric/heart") }) {
-                CardHeader("Resting heart rate", Icons.Rounded.Favorite, m.heart)
+                CardHeader(stringResource(R.string.trends_resting_hr), Icons.Rounded.Favorite, m.heart)
                 Spacer(Modifier.height(8.dp))
                 BarChart(weeks.map { (w, ds) -> Bar(label(w), ds.mapNotNull { it.restingHr ?: it.hrMin }.takeIf { it.isNotEmpty() }?.average()) },
                     m.heart, labelEvery = every, height = 120.dp, valueText = { "${Fmt.int(it)} bpm" })
@@ -87,9 +90,9 @@ fun TrendsScreen(repo: Repository, open: (String) -> Unit) {
                 val m = LocalMetrics.current
                 val nights = dash.nights.groupBy { LocalDate.parse(it.night).with(DayOfWeek.MONDAY) }.toSortedMap()
                 PhCard(onClick = { open("metric/sleep") }) {
-                    CardHeader("Sleep per night", Icons.Rounded.Bedtime, m.sleep)
+                    CardHeader(stringResource(R.string.trends_sleep_per_night), Icons.Rounded.Bedtime, m.sleep)
                     Spacer(Modifier.height(8.dp))
-                    BarChart(nights.map { (w, ns) -> Bar(label(w), ns.map { it.sleepS / 3600.0 }.average(), "${ns.size} nights") },
+                    BarChart(nights.map { (w, ns) -> Bar(label(w), ns.map { it.sleepS / 3600.0 }.average(), pluralStringResource(R.plurals.plural_nights, ns.size, ns.size)) },
                         m.sleep, goal = prefs.sleepGoalH.toDouble(), valueText = { "${Fmt.dec(it)} h" }, height = 120.dp)
                 }
             }
@@ -98,11 +101,11 @@ fun TrendsScreen(repo: Repository, open: (String) -> Unit) {
         item {
             val withSteps = list.mapNotNull { it.steps }
             PhCard {
-                Text("Totals", style = MaterialTheme.typography.titleSmall)
-                StatRow("Steps" to Fmt.int(withSteps.sum()), "Distance" to Fmt.km(list.mapNotNull { it.distanceM }.sum()),
-                    "Active" to Fmt.hm(list.mapNotNull { it.activeMinutes }.sum() * 60))
-                StatRow("Goal days" to "${withSteps.count { it >= prefs.stepGoal }}", "Recorded days" to "${withSteps.size}",
-                    "Best day" to Fmt.int(withSteps.maxOrNull()))
+                Text(stringResource(R.string.trends_totals), style = MaterialTheme.typography.titleSmall)
+                StatRow(stringResource(R.string.tile_steps) to Fmt.int(withSteps.sum()), stringResource(R.string.metric_distance) to Fmt.km(list.mapNotNull { it.distanceM }.sum()),
+                    stringResource(R.string.metric_active) to Fmt.hm(list.mapNotNull { it.activeMinutes }.sum() * 60))
+                StatRow(stringResource(R.string.metric_goal_days) to "${withSteps.count { it >= prefs.stepGoal }}", stringResource(R.string.trends_recorded_days) to "${withSteps.size}",
+                    stringResource(R.string.trends_best_day) to Fmt.int(withSteps.maxOrNull()))
             }
         }
     }
@@ -117,10 +120,10 @@ private fun StepCalendar(days: List<DaySummary>, goal: Int, onClick: () -> Unit)
     val byDate = days.associateBy { it.date }
     val last = LocalDate.parse(days.last().date)
     PhCard(onClick = onClick) {
-        Text("Step goal calendar", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.trends_step_calendar), style = MaterialTheme.typography.titleSmall)
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth()) {
-            listOf("M", "T", "W", "T", "F", "S", "S").forEach {
+            stringResource(R.string.trends_weekday_initials).split(",").forEach {
                 Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall, color = m.muted)
             }
         }

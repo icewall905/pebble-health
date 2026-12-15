@@ -2,6 +2,8 @@ package org.tdgs.ph.workout
 
 import kotlinx.serialization.json.*
 import kotlin.math.roundToInt
+import org.tdgs.ph.R
+import org.tdgs.ph.Str
 
 private const val MINUTE_MS = 60_000L
 
@@ -28,7 +30,7 @@ private class ReviewMinute {
 
 internal fun WorkoutDetail.trainerEvidence(): JsonObject {
     val elapsedMs = workout.end - workout.start
-    require(elapsedMs in 1..172_800_000L) { "Trainer review supports activities up to 48 hours." }
+    require(elapsedMs in 1..172_800_000L) { Str.get(R.string.review_up_to_48h) }
     val seconds = ((elapsedMs + 999) / 1000).toInt()
     val minutes = List((seconds + 59) / 60) { ReviewMinute() }
     fun offset(ts: Long) = (ts - workout.start).takeIf { it in 0 until elapsedMs }

@@ -10,6 +10,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.ParcelUuid
 import java.util.UUID
+import org.tdgs.ph.R
+import org.tdgs.ph.Str
 
 internal fun bluetoothUuid(shortId: String) = UUID.fromString("0000$shortId-0000-1000-8000-00805f9b34fb")
 private val batteryService = bluetoothUuid("180f")
@@ -31,12 +33,12 @@ internal class ChestStrap(
     private val adapter = app.getSystemService(BluetoothManager::class.java)?.adapter
     private var gatt: BluetoothGatt? = null
     private var closed = false
-    private val deadline = Runnable { retry("Strap unavailable. Reconnecting…") }
+    private val deadline = Runnable { retry(Str.get(R.string.strap_unavailable)) }
 
     @Suppress("DEPRECATION") // The transport overload supports Android 10 and later.
     fun connect() {
         if (closed) return
-        status("Connecting to chest strap…")
+        status(Str.get(R.string.strap_connecting))
         gatt = runCatching {
             adapter?.getRemoteDevice(address)?.connectGatt(app, false, callback, BluetoothDevice.TRANSPORT_LE)
         }.getOrNull()
@@ -63,7 +65,7 @@ internal class ChestStrap(
                 try {
                     action()
                 } catch (_: SecurityException) {
-                    retry("Bluetooth permission unavailable")
+                    retry(Str.get(R.string.strap_no_permission))
                 }
             }
         }
@@ -72,9 +74,9 @@ internal class ChestStrap(
     private val callback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(device: BluetoothGatt, result: Int, state: Int) = current(device) {
             if (result != BluetoothGatt.GATT_SUCCESS || state == BluetoothProfile.STATE_DISCONNECTED) {
-                retry("Chest strap disconnected. Reconnecting…")
+                retry(Str.get(R.string.strap_disconnected))
             } else if (state == BluetoothProfile.STATE_CONNECTED && !device.discoverServices()) {
-                retry("Could not read chest strap services")
+                retry(Str.get(R.string.strap_no_services))
             }
         }
 
@@ -85,7 +87,7 @@ internal class ChestStrap(
             if (result != BluetoothGatt.GATT_SUCCESS || measurement == null || descriptor == null ||
                 !device.setCharacteristicNotification(measurement, true)
             ) {
-                retry("Heart rate service unavailable")
+                retry(Str.get(R.string.strap_no_hr_service))
                 return@current
             }
             val value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
@@ -95,20 +97,20 @@ internal class ChestStrap(
                 descriptor.setValue(value)
                 device.writeDescriptor(descriptor)
             }
-            if (!started) retry("Could not subscribe to heart rate")
+            if (!started) retry(Str.get(R.string.strap_no_subscribe))
         }
 
         override fun onDescriptorWrite(device: BluetoothGatt, descriptor: BluetoothGattDescriptor, result: Int) = current(device) {
             if (result == BluetoothGatt.GATT_SUCCESS) {
                 handler.removeCallbacks(deadline)
-                status("Chest strap connected")
+                status(Str.get(R.string.strap_connected))
                 device.getService(batteryService)?.getCharacteristic(batteryLevel)?.let {
                     if (it.properties and BluetoothGattCharacteristic.PROPERTY_READ != 0) {
                         device.readCharacteristic(it)
                     }
                 }
             } else {
-                retry("Could not subscribe to heart rate")
+                retry(Str.get(R.string.strap_no_subscribe))
             }
         }
 

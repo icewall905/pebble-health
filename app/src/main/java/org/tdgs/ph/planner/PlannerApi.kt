@@ -9,11 +9,13 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import org.tdgs.ph.R
+import org.tdgs.ph.Str
 import org.tdgs.ph.data.Settings
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
-internal class PlannerLoginRequired : IOException("Sign in to your Pebble Health dashboard account.")
+internal class PlannerLoginRequired : IOException(Str.get(R.string.planner_login_required))
 
 internal class PlannerApi(private val base: HttpUrl, private val settings: Settings) {
     private val origin = base.newBuilder().encodedPath("/").query(null).fragment(null).build()
@@ -69,12 +71,12 @@ internal class PlannerApi(private val base: HttpUrl, private val settings: Setti
                 val result = response.body.string()
                 if (response.code == 401) {
                     settings.savePlannerCookie(origin.toString(), null)
-                    if (path == "auth/login") throw IOException("Invalid username or password.")
+                    if (path == "auth/login") throw IOException(Str.get(R.string.planner_bad_login))
                     throw PlannerLoginRequired()
                 }
                 if (!response.isSuccessful) {
                     val error = runCatching { JSONObject(result).optString("error") }.getOrNull()
-                    throw IOException(error?.takeIf { it.isNotBlank() } ?: "Planner request failed (HTTP ${response.code}).")
+                    throw IOException(error?.takeIf { it.isNotBlank() } ?: Str.get(R.string.planner_http_failed, response.code))
                 }
                 val cookie = Cookie.parseAll(url, response.headers).firstOrNull { it.name == "ph_session" }
                 if (cookie != null && cookie.expiresAt > System.currentTimeMillis()) {

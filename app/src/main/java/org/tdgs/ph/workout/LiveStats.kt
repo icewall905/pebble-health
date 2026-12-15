@@ -8,6 +8,8 @@ import io.rebble.pebblekit2.common.model.TransmissionResult
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 import kotlin.math.roundToInt
+import org.tdgs.ph.R
+import org.tdgs.ph.Str
 
 internal const val WATCH_SESSION_TOKEN_MASK = 0x7fffffffu
 internal const val WATCH_HEART_REQUEST = 0x80000000u
@@ -57,7 +59,7 @@ internal fun workoutWatchData(state: LiveWorkout, finished: Boolean = false, dis
             put(9u, PebbleDictionaryItem.UInt32((if (mode == 1) state.sets else state.laps).toUInt()))
             val rest = if (finished) 0 else if (state.restComplete) 601 else state.restSeconds
             put(10u, PebbleDictionaryItem.UInt32(rest.toUInt()))
-            val title = if (mode == 1) state.exercise else state.workout.sport.label
+            val title = if (mode == 1) state.exercise else state.workout.sport.englishLabel
             // Keep the complete dictionary within the 128-byte inbox of installed watch apps.
             val watchTitle = title.take(32).dropLastWhile { it.isHighSurrogate() }
             val bounded = watchTitle.indices.lastOrNull { index ->
@@ -83,14 +85,14 @@ internal class WorkoutWatch(context: Context) : AutoCloseable {
         val data = workoutWatchData(state, finished, discarded)
         val results = withTimeoutOrNull(5000) { sender.sendDataToPebble(WORKOUT_WATCH_UUID, data) }
         return when {
-            results == null -> "Watch connection unavailable. Check Settings → Workouts."
-            results.isEmpty() -> "No connected watch reported. Check PebbleKit 2 in your watch app."
-            results.values.any { it == TransmissionResult.Success } -> "Live stats on Pebble"
+            results == null -> Str.get(R.string.live_unavailable)
+            results.isEmpty() -> Str.get(R.string.live_no_watch)
+            results.values.any { it == TransmissionResult.Success } -> Str.get(R.string.wo_live_stats_on_pebble)
             results.values.any { it == TransmissionResult.FailedNoPermissions } ->
-                "Reinstall Pebble Health Workout and allow Pebble Health in your watch companion."
+                Str.get(R.string.live_reinstall)
             results.values.any { it == TransmissionResult.FailedDifferentAppOpen } ->
-                "Open Pebble Health Workout on your Pebble."
-            else -> "Waiting for the watch to acknowledge live stats…"
+                Str.get(R.string.live_open_watch_app)
+            else -> Str.get(R.string.live_waiting_ack)
         }
     }
 

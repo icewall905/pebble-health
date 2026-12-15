@@ -15,12 +15,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.*
 import java.util.Locale
 import kotlin.math.*
+import org.tdgs.ph.R
+import org.tdgs.ph.Str
 
 internal fun duration(ms: Long): String {
     val seconds = ms.coerceAtLeast(0) / 1000
@@ -163,7 +166,7 @@ internal fun RouteTrace(route: List<Fix>) {
     var pan by remember { mutableStateOf(Offset.Zero) }
     Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
         Box(Modifier.fillMaxWidth().height(226.dp)) {
-            Canvas(Modifier.fillMaxSize().semantics { contentDescription = "GPS route, north up" }
+            Canvas(Modifier.fillMaxSize().semantics { contentDescription = Str.get(R.string.wchart_gps_route_north_up) }
                 .pointerInput(Unit) {
                     detectTransformGestures { centroid, change, scale, _ ->
                         val nextZoom = (zoom * scale).coerceIn(1f, 8f)
@@ -198,7 +201,7 @@ internal fun RouteTrace(route: List<Fix>) {
                 }
             }
             Text("N ↑", Modifier.align(Alignment.TopEnd).padding(12.dp), color = color)
-            Text("GPS route", Modifier.align(Alignment.BottomStart).padding(12.dp),
+            Text(stringResource(R.string.wchart_gps_route), Modifier.align(Alignment.BottomStart).padding(12.dp),
                 style = MaterialTheme.typography.labelMedium)
         }
     }
@@ -245,8 +248,9 @@ internal fun WorkoutChart(
             style = MaterialTheme.typography.labelMedium)
         Text(selected?.let { label(it.value) }.orEmpty(), color = color, style = MaterialTheme.typography.labelLarge)
     }
+    val chartDescription = stringResource(R.string.wchart_description, title, label(min), label(max))
     Canvas(Modifier.fillMaxWidth().height(106.dp).padding(vertical = 6.dp)
-        .semantics { contentDescription = "$title chart, ${label(min)} to ${label(max)}" }
+        .semantics { contentDescription = chartDescription }
         .pointerInput(points, span) {
             detectTapGestures { offset ->
                 val target = (offset.x / size.width * span).toLong()

@@ -33,10 +33,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import org.tdgs.ph.Lang
+import org.tdgs.ph.R
 import org.tdgs.ph.checkin.TrainerCheckInSettings
 import org.tdgs.ph.data.Api
 import org.tdgs.ph.data.HubConfig
@@ -63,12 +66,12 @@ fun SettingsScreen(repo: Repository) {
     val m = LocalMetrics.current
     var workoutSettings by remember { mutableStateOf(false) }
     if (workoutSettings) WorkoutUploadDialog(repo) { workoutSettings = false }
-    Page(repo, "Settings") {
+    Page(repo, stringResource(R.string.tab_settings)) {
         item {
             PhCard(onClick = {
                 context.startActivity(Intent(context, WorkoutPlannerActivity::class.java).putExtra("model_settings", true))
             }) {
-                Text("Trainer settings", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.settings_trainer), style = MaterialTheme.typography.titleMedium)
             }
         }
         item {
@@ -76,67 +79,78 @@ fun SettingsScreen(repo: Repository) {
             var watch by remember { mutableStateOf(workoutPreferences.getBoolean("mirror_watch", false)) }
             var details by remember { mutableStateOf(workoutPreferences.getBoolean("sync_activity_details", false)) }
             PhCard {
-                Text("Workouts", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.settings_workouts), style = MaterialTheme.typography.titleMedium)
                 InstallWorkoutWatch()
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Text("Launch Pebble Health Workout on start", Modifier.weight(1f))
+                    Text(stringResource(R.string.settings_launch_workout), Modifier.weight(1f))
                     Switch(watch, { watch = it; workoutPreferences.edit().putBoolean("mirror_watch", it).apply() })
                 }
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    Text("Sync detailed workouts")
+                    Text(stringResource(R.string.settings_sync_detailed))
                     Switch(details, { details = it; workoutPreferences.edit().putBoolean("sync_activity_details", it).apply() })
                 }
-                Text("Detailed sync sends routes, charts, notes and sets to your dashboard. To add details to a previously synced workout, open it and tap Sync now.",
+                Text(stringResource(R.string.settings_sync_note),
                     style = MaterialTheme.typography.bodySmall)
             }
         }
         item { TrainerCheckInSettings(repo) }
         item {
             PhCard {
-                Text("Goals", style = MaterialTheme.typography.titleSmall)
-                Text("Daily steps: ${Fmt.int(prefs.stepGoal)}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp))
+                Text(stringResource(R.string.settings_goals), style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.settings_daily_steps, Fmt.int(prefs.stepGoal)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp))
                 Slider(prefs.stepGoal.toFloat(), { v -> scope.launch { repo.settings.setStepGoal((v / 500).toInt() * 500) } },
                     valueRange = 2000f..20000f)
-                Text("Sleep: ${prefs.sleepGoalH} h", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.settings_sleep_goal, prefs.sleepGoalH), style = MaterialTheme.typography.bodyMedium)
                 Slider(prefs.sleepGoalH.toFloat(), { v -> scope.launch { repo.settings.setSleepGoal(v.toInt()) } },
                     valueRange = 5f..10f, steps = 4)
             }
         }
         item {
             PhCard {
-                Text("Appearance", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 10.dp))
+                Text(stringResource(R.string.settings_appearance), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 10.dp))
                 val modes = listOf("system", "dark", "light")
-                Segmented(listOf("System", "Dark", "Light"), modes.indexOf(prefs.theme).coerceAtLeast(0),
+                Segmented(listOf(stringResource(R.string.settings_theme_system), stringResource(R.string.settings_theme_dark),
+                    stringResource(R.string.settings_theme_light)), modes.indexOf(prefs.theme).coerceAtLeast(0),
                     { scope.launch { repo.settings.setTheme(modes[it]) } })
             }
         }
         item {
             PhCard {
-                Text("Hub", style = MaterialTheme.typography.titleSmall)
-                Text(config?.baseUrl ?: "—", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
-                Text("Last refresh ${Fmt.ago(state.fetchedAt?.let { System.currentTimeMillis() / 1000 - it })}" +
-                    (state.dashboard?.let { " · data ${Fmt.ago(it.lastReceived?.let { r -> it.now - r })}" } ?: ""),
-                    style = MaterialTheme.typography.bodySmall, color = m.muted)
-                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { scope.launch { repo.refresh(); RefreshWorker.updateWidgets(context) } }) { Text("Refresh now") }
-                    OutlinedButton(onClick = { scope.launch { repo.settings.clear(); repo.forget() } }) { Text("Disconnect") }
-                }
-                OutlinedButton(onClick = { workoutSettings = true }) { Text("Dashboard sign-in") }
+                Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(bottom = 10.dp))
+                val tags = listOf("", "de", "en")
+                Segmented(listOf(stringResource(R.string.settings_theme_system), "Deutsch", "English"),
+                    tags.indexOf(Lang.current(context)).coerceAtLeast(0), {
+                        Lang.set(context, tags[it])
+                        // Android 13+ recreates the activity itself.
+                        if (android.os.Build.VERSION.SDK_INT < 33) (context as? android.app.Activity)?.recreate()
+                    })
             }
         }
         item {
             PhCard {
-                Text("Get better data from the watch", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.settings_hub), style = MaterialTheme.typography.titleSmall)
+                Text(config?.baseUrl ?: "—", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                Text(stringResource(R.string.settings_last_refresh, Fmt.ago(state.fetchedAt?.let { System.currentTimeMillis() / 1000 - it })) +
+                    (state.dashboard?.let { stringResource(R.string.settings_data_ago, Fmt.ago(it.lastReceived?.let { r -> it.now - r })) } ?: ""),
+                    style = MaterialTheme.typography.bodySmall, color = m.muted)
+                Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { scope.launch { repo.refresh(); RefreshWorker.updateWidgets(context) } }) { Text(stringResource(R.string.settings_refresh_now)) }
+                    OutlinedButton(onClick = { scope.launch { repo.settings.clear(); repo.forget() } }) { Text(stringResource(R.string.settings_disconnect)) }
+                }
+                OutlinedButton(onClick = { workoutSettings = true }) { Text(stringResource(R.string.settings_dashboard_signin)) }
+            }
+        }
+        item {
+            PhCard {
+                Text(stringResource(R.string.settings_watch_tips_title), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "• Watch Settings → Health → HR Monitoring: 5 minutes (the most frequent background interval).\n" +
-                        "• Turn on \"HR During Activity\" for continuous heart rate on walks and runs.\n" +
-                        "• Keep GravelEx's health export enabled and exempt from battery optimisation.",
+                    stringResource(R.string.settings_watch_tips),
                     style = MaterialTheme.typography.bodySmall, color = m.muted, modifier = Modifier.padding(top = 6.dp),
                 )
             }
         }
         item {
-            Text("Pebble Health ${appVersion(context)} · connects to your self-hosted hub. Not a medical device.",
+            Text(stringResource(R.string.settings_footer, appVersion(context)),
                 style = MaterialTheme.typography.bodySmall, color = m.muted, modifier = Modifier.padding(4.dp))
         }
     }
@@ -153,6 +167,8 @@ fun SetupScreen(repo: Repository) {
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val m = LocalMetrics.current
+    val enterHttps = stringResource(R.string.setup_enter_https)
+    val connectionFailed = stringResource(R.string.setup_connection_failed)
     Column(
         Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()
             .verticalScroll(rememberScrollState()).padding(24.dp),
@@ -160,34 +176,33 @@ fun SetupScreen(repo: Repository) {
     ) {
         Spacer(Modifier.height(32.dp))
         Text("Pebble Health", style = MaterialTheme.typography.displaySmall, color = m.steps)
-        Text("Connect to your self-hosted health hub. Create a token on the hub under More → API tokens with the " +
-            "\"summary:read\" and \"history:read\" scopes.", style = MaterialTheme.typography.bodyMedium, color = m.muted)
-        OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), label = { Text("Hub address") },
+        Text(stringResource(R.string.setup_intro), style = MaterialTheme.typography.bodyMedium, color = m.muted)
+        OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.setup_hub_address)) },
             placeholder = { Text("https://health.example.com") }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
-        OutlinedTextField(token, { token = it.trim() }, Modifier.fillMaxWidth(), label = { Text("API token") },
+        OutlinedTextField(token, { token = it.trim() }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.setup_api_token)) },
             singleLine = true, visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         Button(
             onClick = {
                 val base = Api.normalize(url)
-                if (base == null) { error = "Enter an https:// address"; return@Button }
+                if (base == null) { error = enterHttps; return@Button }
                 busy = true; error = null
                 scope.launch {
                     val cfg = HubConfig(base.toString(), token)
                     repo.test(cfg).onSuccess {
                         repo.settings.save(cfg)
                         repo.refresh()
-                    }.onFailure { error = it.message ?: "Connection failed" }
+                    }.onFailure { error = it.message ?: connectionFailed }
                     busy = false
                 }
             },
             enabled = !busy && url.isNotBlank() && token.isNotBlank(),
             modifier = Modifier.fillMaxWidth().height(52.dp),
-        ) { Text(if (busy) "Connecting…" else "Connect") }
+        ) { Text(stringResource(if (busy) R.string.setup_connecting else R.string.setup_connect)) }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("The token is encrypted with a key held in the phone's secure keystore.",
+            Text(stringResource(R.string.setup_keystore),
                 style = MaterialTheme.typography.bodySmall, color = m.muted)
         }
         WorkoutEntry()

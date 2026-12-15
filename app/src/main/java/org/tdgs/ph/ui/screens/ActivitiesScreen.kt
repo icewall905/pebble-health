@@ -3,8 +3,11 @@ package org.tdgs.ph.ui.screens
 import android.content.Intent
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.tdgs.ph.R
+import org.tdgs.ph.Str
 import org.tdgs.ph.planner.WorkoutPlannerActivity
 import org.tdgs.ph.workout.ActivityTrainerReview
 import org.tdgs.ph.workout.TrainerReviewEntry
@@ -106,8 +109,8 @@ fun ActivitiesScreen(repo: Repository, open: (String) -> Unit) {
         val localRows = local?.getOrNull().orEmpty().map { (it, distance) ->
             ActivityLogRow("phone:${it.id}", it.sport.name, it.start / 1000, (it.active / 1000).toInt(),
                 local = true, title = it.title, badge = when {
-                    it.manual -> "Manual"
-                    it.interrupted -> "Interrupted"
+                    it.manual -> Str.get(R.string.act_badge_manual)
+                    it.interrupted -> Str.get(R.string.act_badge_interrupted)
                     else -> null
                 }, distanceM = distance)
         }
@@ -116,12 +119,13 @@ fun ActivitiesScreen(repo: Repository, open: (String) -> Unit) {
         // Phone recordings not yet on the hub still hide the watch's auto-detection of the same session.
         val phoneSpans = localRows.filterNot { hub[it.id]?.ignored == true }.map { it.start to it.start + it.seconds }
         (localRows.map { row -> row.copy(distanceM = row.distanceM ?: hub[row.id]?.distanceM,
-                badge = if (hub[row.id]?.ignored == true) "Removed" else row.badge,
+                badge = if (hub[row.id]?.ignored == true) Str.get(R.string.act_badge_removed) else row.badge,
                 removed = hub[row.id]?.ignored == true) } +
             hub.values.filterNot { it.id in localIds ||
                     (it.id.startsWith("pebble:") && !it.ignored && overlapsAny(it.start, it.start + it.seconds, phoneSpans)) }.map {
                 ActivityLogRow(it.id, it.kind, it.start, it.activeSeconds ?: it.seconds,
-                    badge = if (it.ignored) "Removed" else if (it.excluded) "Excluded" else if (it.id.startsWith("pebble:")) "Auto" else null,
+                    badge = if (it.ignored) Str.get(R.string.act_badge_removed) else if (it.excluded) Str.get(R.string.act_badge_excluded)
+                        else if (it.id.startsWith("pebble:")) Str.get(R.string.act_badge_auto) else null,
                     distanceM = it.distanceM, removed = it.ignored)
             }).sortedByDescending { it.start }
     }
@@ -133,31 +137,31 @@ fun ActivitiesScreen(repo: Repository, open: (String) -> Unit) {
     val filtered = remember(logs, selected, showRemoved) {
         logs.filter { (showRemoved || !it.removed) && (selected == null || it.kind == selected) }
     }
-    Page(repo, "Activities", null) {
+    Page(repo, stringResource(R.string.tab_activities), null) {
         item { WorkoutEntry() }
         item {
             PhCard(onClick = { context.startActivity(Intent(context, WorkoutPlannerActivity::class.java)) }) {
-                CardHeader("Workout planner", Icons.Rounded.DateRange, LocalMetrics.current.steps)
-                Note("Your training calendar and Trainer")
+                CardHeader(stringResource(R.string.act_planner), Icons.Rounded.DateRange, LocalMetrics.current.steps)
+                Note(stringResource(R.string.act_planner_sub))
             }
         }
-        if (local?.isFailure == true) item { Note("Could not load activities saved on this phone.") }
+        if (local?.isFailure == true) item { Note(stringResource(R.string.act_load_failed)) }
         if (logs.isEmpty()) {
             item {
                 when {
                     local == null && d == null -> Loading()
-                    else -> Empty("No activities recorded yet")
+                    else -> Empty(stringResource(R.string.act_none))
                 }
             }
             return@Page
         }
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { SectionTitle("Activity history") }
+                Box(Modifier.weight(1f)) { SectionTitle(stringResource(R.string.act_history)) }
                 Box {
-                    OutlinedButton(onClick = { filterOpen = true }) { Text(selected?.let(Fmt::kind) ?: "All types") }
+                    OutlinedButton(onClick = { filterOpen = true }) { Text(selected?.let(Fmt::kind) ?: stringResource(R.string.act_all_types)) }
                     DropdownMenu(expanded = filterOpen, onDismissRequest = { filterOpen = false }) {
-                        DropdownMenuItem(text = { Text("All types") }, onClick = { kind = null; filterOpen = false })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.act_all_types)) }, onClick = { kind = null; filterOpen = false })
                         kinds.forEach { type ->
                             DropdownMenuItem(text = { Text(Fmt.kind(type)) }, onClick = { kind = type; filterOpen = false })
                         }
@@ -166,14 +170,14 @@ fun ActivitiesScreen(repo: Repository, open: (String) -> Unit) {
             }
         }
         if (logs.any { it.removed }) item {
-            TextButton(onClick = { showRemoved = !showRemoved }) { Text(if (showRemoved) "Hide removed" else "Show removed") }
+            TextButton(onClick = { showRemoved = !showRemoved }) { Text(stringResource(if (showRemoved) R.string.act_hide_removed else R.string.act_show_removed)) }
         }
         val zone = Fmt.zone(tz)
         filtered.groupBy {
             val day = Instant.ofEpochSecond(it.start).atZone(zone).toLocalDate()
             day.minusDays(day.dayOfWeek.value - 1L)
         }.forEach { (week, list) ->
-            item { SectionTitle("Week of ${Fmt.dayShort(week)} · ${Fmt.hm(list.sumOf { it.seconds })}") }
+            item { SectionTitle(stringResource(R.string.act_week_of, Fmt.dayShort(week), Fmt.hm(list.sumOf { it.seconds }))) }
             items(list, key = { it.id }) { row ->
                 WorkoutRow(row, tz) {
                     if (row.local) {
@@ -241,22 +245,22 @@ fun ActivityDetailScreen(repo: Repository, id: String, back: () -> Unit) {
         ActivityTrainerReview(repo, Fmt.kind(w.kind), hubId = id, back = { trainerReview = false })
         return
     }
-    Page(repo, w?.let { Fmt.kind(it.kind) } ?: "Activity", w?.let { Fmt.dateTime(it.start, d.tz) }, back = back) {
-        if (w == null) { item { Empty("Activity not found") }; return@Page }
+    Page(repo, w?.let { Fmt.kind(it.kind) } ?: stringResource(R.string.act_activity), w?.let { Fmt.dateTime(it.start, d.tz) }, back = back) {
+        if (w == null) { item { Empty(stringResource(R.string.act_not_found)) }; return@Page }
         item { DashboardActivityRemoval(repo, w) }
         item { TrainerReviewEntry { trainerReview = true } }
         if (phoneWorkout) {
             item {
                 PhCard {
-                    BigValue(Fmt.hm(w.activeSeconds ?: w.seconds), sub = "Active time")
-                    StatRow("Distance" to (w.distanceM?.let { "${Fmt.dec(it / 1000, 2)} km" } ?: "—"),
-                        "HR coverage" to (w.hrCoverage?.let { "${Fmt.int(it * 100)}%" } ?: "—"),
-                        "Load" to Fmt.int(w.load))
+                    BigValue(Fmt.hm(w.activeSeconds ?: w.seconds), sub = stringResource(R.string.act_active_time))
+                    StatRow(stringResource(R.string.metric_distance) to (w.distanceM?.let { "${Fmt.dec(it / 1000, 2)} km" } ?: "—"),
+                        stringResource(R.string.today_chip_hr_coverage) to (w.hrCoverage?.let { "${Fmt.int(it * 100)}%" } ?: "—"),
+                        stringResource(R.string.act_load) to Fmt.int(w.load))
                     if (hasLocalWorkout && localId != null) {
                         TextButton(onClick = {
                             context.startActivity(Intent(context, WorkoutActivity::class.java)
                                 .putExtra("history", true).putExtra("workout_id", localId))
-                        }) { Text("Open recording") }
+                        }) { Text(stringResource(R.string.act_open_recording)) }
                     }
                 }
             }
@@ -272,40 +276,39 @@ fun ActivityDetailScreen(repo: Repository, id: String, back: () -> Unit) {
                 val steps = pts.sumOf { it.steps ?: 0 }
                 val stats = watchSessionStats(pts, w.start, w.start + w.seconds)
                 val distance = stats.distanceM ?: w.distanceM
-                StatRow("Distance" to Fmt.km(distance),
-                    "Avg pace" to (distance?.takeIf { it > 0 }?.let { paceText(w.seconds * 1000.0 / it) } ?: "—"),
-                    "Steps" to Fmt.int(steps))
-                StatRow("Avg HR" to Fmt.int(hr.map { it.second }.average().takeIf { hr.isNotEmpty() }),
-                    "Max HR" to Fmt.int(hr.maxOfOrNull { it.second }),
-                    "Cadence" to (if (w.seconds > 0) "${Fmt.int(steps * 60.0 / w.seconds)} spm" else "—"))
-                StatRow("Effort" to (w.rpe?.let { Fmt.dec(it, 0) + "/10" } ?: "—"), "Load" to Fmt.int(w.load),
-                    "HR coverage" to (w.hrCoverage?.let { "${Fmt.int(it * 100)}%" } ?: "—"))
-                Note("Detected automatically by the watch. Distance is the watch's step-based estimate. " +
-                    "There is no map because the watch has no GPS; start the workout on the phone to record a route.")
+                StatRow(stringResource(R.string.metric_distance) to Fmt.km(distance),
+                    stringResource(R.string.act_avg_pace) to (distance?.takeIf { it > 0 }?.let { paceText(w.seconds * 1000.0 / it) } ?: "—"),
+                    stringResource(R.string.tile_steps) to Fmt.int(steps))
+                StatRow(stringResource(R.string.act_avg_hr) to Fmt.int(hr.map { it.second }.average().takeIf { hr.isNotEmpty() }),
+                    stringResource(R.string.act_max_hr) to Fmt.int(hr.maxOfOrNull { it.second }),
+                    stringResource(R.string.act_cadence) to (if (w.seconds > 0) "${Fmt.int(steps * 60.0 / w.seconds)} spm" else "—"))
+                StatRow(stringResource(R.string.act_effort) to (w.rpe?.let { Fmt.dec(it, 0) + "/10" } ?: "—"), stringResource(R.string.act_load) to Fmt.int(w.load),
+                    stringResource(R.string.today_chip_hr_coverage) to (w.hrCoverage?.let { "${Fmt.int(it * 100)}%" } ?: "—"))
+                Note(stringResource(R.string.act_watch_note))
                 if (hr.size >= 2) {
-                    Text("Heart rate", style = MaterialTheme.typography.labelSmall, color = m.muted, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
+                    Text(stringResource(R.string.act_heart_rate), style = MaterialTheme.typography.labelSmall, color = m.muted, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
                     TimeLineChart(hr, w.start, w.start + w.seconds, m.heart, height = 160.dp, gapS = 180)
                 } else {
-                    Note("No heart rate was recorded during this activity. Turn on \"HR During Activity\" in the watch's Health settings.")
+                    Note(stringResource(R.string.act_no_hr))
                 }
                 if (stats.pace.size >= 2) {
-                    Text("Pace (min/km)", style = MaterialTheme.typography.labelSmall, color = m.muted, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
+                    Text(stringResource(R.string.act_pace_chart), style = MaterialTheme.typography.labelSmall, color = m.muted, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
                     // Clamp standing-still minutes so one slow minute does not flatten the chart.
                     TimeLineChart(stats.pace.map { it.first to minOf(it.second, 1800.0) / 60 }, w.start, w.start + w.seconds, m.steps,
                         height = 120.dp, gapS = 180, fill = false)
                 }
                 if (stats.splits.isNotEmpty()) {
-                    Text("Splits", style = MaterialTheme.typography.labelSmall, color = m.muted, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
+                    Text(stringResource(R.string.act_splits), style = MaterialTheme.typography.labelSmall, color = m.muted, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
                     stats.splits.forEachIndexed { i, secs ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-                            Text("Km ${i + 1}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            Text(stringResource(R.string.act_km_n, i + 1), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                             Text(paceText(secs), style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
                 val perMin = pts.map { Bar(Fmt.clock(it.ts, d.tz), it.steps?.toDouble()) }
                 if (perMin.any { (it.value ?: 0.0) > 0 }) {
-                    Text("Steps per minute", style = MaterialTheme.typography.labelSmall, color = m.muted, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
+                    Text(stringResource(R.string.act_steps_per_min), style = MaterialTheme.typography.labelSmall, color = m.muted, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
                     BarChart(perMin, m.steps, height = 100.dp, labelEvery = (perMin.size / 4).coerceAtLeast(1))
                 }
             }

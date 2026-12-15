@@ -17,9 +17,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.launch
+import org.tdgs.ph.R
 import org.tdgs.ph.data.Repository
 import org.tdgs.ph.ui.components.CardHeader
 import org.tdgs.ph.ui.components.Note
@@ -46,9 +48,9 @@ internal fun TrainerCheckInSettings(repo: Repository) {
     }
 
     PhCard {
-        CardHeader("Trainer check-ins", Icons.Rounded.Notifications, LocalMetrics.current.sleep, chevron = false)
+        CardHeader(stringResource(R.string.checkin_settings_title), Icons.Rounded.Notifications, LocalMetrics.current.sleep, chevron = false)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Send daily check-ins", Modifier.weight(1f))
+            Text(stringResource(R.string.checkin_send_daily), Modifier.weight(1f))
             Switch(checked = settings.enabled, onCheckedChange = { enabled ->
                 when {
                     !enabled -> scope.launch {
@@ -63,9 +65,9 @@ internal fun TrainerCheckInSettings(repo: Repository) {
                 }
             })
         }
-        Note("Get short updates on your daily steps and rolling 7-day intensity goal. Messages arrive near the selected times when Android can refresh the hub.")
+        Note(stringResource(R.string.checkin_note_updates))
         if (!allowed) {
-            TextButton(onClick = { openNotificationSettings(context) }) { Text("Notification settings") }
+            TextButton(onClick = { openNotificationSettings(context) }) { Text(stringResource(R.string.checkin_notification_settings)) }
         }
         if (settings.enabled) {
             settings.times.sorted().forEach { minute ->
@@ -77,12 +79,12 @@ internal fun TrainerCheckInSettings(repo: Repository) {
                     if (settings.times.size > 1) {
                         TextButton(onClick = {
                             scope.launch { repo.settings.setCheckInTimes(settings.times - minute) }
-                        }) { Text("Remove") }
+                        }) { Text(stringResource(R.string.common_remove)) }
                     }
                 }
             }
-            if (settings.times.size < 3) TextButton(onClick = { editing = -1 }) { Text("Add time") }
-            Note("If you’re signed in to Trainer, it writes the message using these goal totals.")
+            if (settings.times.size < 3) TextButton(onClick = { editing = -1 }) { Text(stringResource(R.string.checkin_add_time)) }
+            Note(stringResource(R.string.checkin_note_trainer))
         }
     }
 
@@ -94,18 +96,18 @@ internal fun TrainerCheckInSettings(repo: Repository) {
         val duplicate = chosen != old && chosen in settings.times
         AlertDialog(
             onDismissRequest = { editing = null },
-            title = { Text("Check-in time") },
+            title = { Text(stringResource(R.string.checkin_time_title)) },
             text = { Column {
                 TimeInput(picker)
-                if (duplicate) Text("A check-in is already set for this time.", color = MaterialTheme.colorScheme.error)
+                if (duplicate) Text(stringResource(R.string.checkin_time_duplicate), color = MaterialTheme.colorScheme.error)
             } },
             confirmButton = {
                 TextButton(enabled = !duplicate, onClick = {
                     scope.launch { repo.settings.setCheckInTimes(settings.times - old + chosen) }
                     editing = null
-                }) { Text("Save time") }
+                }) { Text(stringResource(R.string.checkin_save_time)) }
             },
-            dismissButton = { TextButton(onClick = { editing = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { editing = null }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 }

@@ -12,6 +12,8 @@ import org.tdgs.ph.PhApp
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.roundToInt
+import org.tdgs.ph.R
+import org.tdgs.ph.Str
 
 private const val HISTORY_LIMIT = 8
 
@@ -62,15 +64,15 @@ internal fun watchSensorStatus(context: Context, state: LiveWorkout?): PebbleDic
     val strap = when {
         state?.heartFromWatch == true -> 5
         state?.bpm != null -> 4
-        state?.strapStatus == "Chest strap connected" -> 3
+        state?.strapStatus == Str.get(R.string.strap_connected) -> 3
         !state?.strapStatus.isNullOrEmpty() -> 2
         hasStrap -> 1
         else -> 0
     }
     val gps = when (state?.gpsStatus) {
-        "GPS recording" -> 3
-        "Waiting for GPS…" -> 2
-        "GPS paused" -> 4
+        Str.get(R.string.gps_recording) -> 3
+        Str.get(R.string.gps_waiting) -> 2
+        Str.get(R.string.gps_paused) -> 4
         null -> {
             val gpsReady = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
                 PackageManager.PERMISSION_GRANTED && runCatching {

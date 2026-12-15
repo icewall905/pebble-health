@@ -24,6 +24,8 @@ import android.provider.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.*
 import java.util.UUID
+import org.tdgs.ph.R
+import org.tdgs.ph.Str
 
 internal data class LiveWorkout(
     val workout: Workout,
@@ -112,8 +114,8 @@ internal class WorkoutRecorder : Service(), LocationListener {
                 restSeconds = restSeconds,
                 restComplete = state.restComplete || completedRest,
                 livePace = if (state.paused) null else recentPace(paceFixes.toList(), active),
-                gpsStatus = if (wantsGps && runStart != null && state.gpsStatus == "GPS recording" &&
-                    SystemClock.elapsedRealtime() - lastGpsTime > 15_000) "Waiting for GPS…" else state.gpsStatus,
+                gpsStatus = if (wantsGps && runStart != null && state.gpsStatus == Str.get(R.string.gps_recording) &&
+                    SystemClock.elapsedRealtime() - lastGpsTime > 15_000) Str.get(R.string.gps_waiting) else state.gpsStatus,
             )
             live.value = current
             if (current.mirrorWatch && seconds % 2 == 1 && watchJob?.isActive != true) {
@@ -121,7 +123,7 @@ internal class WorkoutRecorder : Service(), LocationListener {
                 if (connection != null) watchJob = watchScope.launch {
                     val status = try { connection.update(current) }
                     catch (e: CancellationException) { throw e }
-                    catch (_: Exception) { "Watch connection failed. Check Settings → Workouts." }
+                    catch (_: Exception) { Str.get(R.string.rec_watch_failed) }
                     live.value?.takeIf { it.workout.id == current.workout.id }?.let {
                         live.value = it.copy(watchStatus = status)
                     }
@@ -207,7 +209,7 @@ internal class WorkoutRecorder : Service(), LocationListener {
         val gps = granted(Manifest.permission.ACCESS_FINE_LOCATION)
         val bluetooth = Build.VERSION.SDK_INT < 31 || granted(Manifest.permission.BLUETOOTH_CONNECT)
         if (!promote(null, gps, bluetooth)) {
-            error.value = "Could not prepare for a watch start. Open Record workout and try again."
+            error.value = Str.get(R.string.rec_arm_failed)
             shutdown()
             return
         }
@@ -217,7 +219,7 @@ internal class WorkoutRecorder : Service(), LocationListener {
 
     private fun promote(sport: Sport?, gps: Boolean, bluetooth: Boolean): Boolean {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Workout recording", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(CHANNEL, Str.get(R.string.rec_channel_recording), NotificationManager.IMPORTANCE_LOW)
         )
         return try {
             val types = (if (gps) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0) or
@@ -240,7 +242,7 @@ internal class WorkoutRecorder : Service(), LocationListener {
         wantsGps = gps && granted(Manifest.permission.ACCESS_FINE_LOCATION)
         val hasStrap = address != null && (Build.VERSION.SDK_INT < 31 || granted(Manifest.permission.BLUETOOTH_CONNECT))
         if ((fromWatch && gps && !wantsGps) || (!armed.value && !promote(sport, wantsGps, hasStrap))) {
-            error.value = "Android could not start recording. Check workout permissions and try again."
+            error.value = Str.get(R.string.rec_start_failed)
             if (fromWatch) WatchWorkoutCommands.requestOnPhone(this, sport)
             shutdown()
             return
@@ -257,9 +259,9 @@ internal class WorkoutRecorder : Service(), LocationListener {
         live.value = LiveWorkout(
             workout,
             mirrorWatch = mirrorWatch,
-            watchStatus = if (mirrorWatch) "Opening Pebble Health Workout on Pebble…" else "",
+            watchStatus = if (mirrorWatch) Str.get(R.string.rec_opening_watch) else "",
             maxBpm = getSharedPreferences("workout_setup", 0).getInt("max_bpm", 0),
-            gpsStatus = if (gps && !wantsGps) "Precise location permission unavailable" else "",
+            gpsStatus = if (gps && !wantsGps) Str.get(R.string.gps_no_permission) else "",
         )
         sessionWall = now
         sessionStart = SystemClock.elapsedRealtime()
@@ -291,7 +293,7 @@ internal class WorkoutRecorder : Service(), LocationListener {
 
     private fun launchWatch() {
         val connection = watch ?: return
-        live.value?.let { live.value = it.copy(watchStatus = "Opening Pebble Health Workout on Pebble…") }
+        live.value?.let { live.value = it.copy(watchStatus = Str.get(R.string.rec_opening_watch)) }
         val previous = watchJob
         watchJob = watchScope.launch {
             try {
@@ -317,19 +319,19 @@ internal class WorkoutRecorder : Service(), LocationListener {
         if (!wantsGps) return
         val status = try {
             location.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0f, this, Looper.getMainLooper())
-            if (location.isProviderEnabled(LocationManager.GPS_PROVIDER)) "Waiting for GPS…" else "Turn on phone location"
+            if (location.isProviderEnabled(LocationManager.GPS_PROVIDER)) Str.get(R.string.gps_waiting) else Str.get(R.string.gps_turn_on)
         } catch (_: RuntimeException) {
-            "Phone GPS unavailable"
+            Str.get(R.string.gps_unavailable)
         }
         live.value?.let { live.value = it.copy(gpsStatus = status) }
     }
 
     override fun onProviderDisabled(provider: String) {
-        live.value?.let { live.value = it.copy(gpsStatus = "Turn on phone location") }
+        live.value?.let { live.value = it.copy(gpsStatus = Str.get(R.string.gps_turn_on)) }
     }
 
     override fun onProviderEnabled(provider: String) {
-        live.value?.let { live.value = it.copy(gpsStatus = "Waiting for GPS…") }
+        live.value?.let { live.value = it.copy(gpsStatus = Str.get(R.string.gps_waiting)) }
     }
 
     override fun onLocationChanged(fix: Location) {
@@ -338,7 +340,7 @@ internal class WorkoutRecorder : Service(), LocationListener {
         if (stamp < (runStart ?: return) || SystemClock.elapsedRealtime() - stamp !in 0..10_000 ||
             !fix.hasAccuracy() || fix.accuracy !in 0f..25f) return
         lastGpsTime = stamp
-        if (state.gpsStatus != "GPS recording") live.value = state.copy(gpsStatus = "GPS recording")
+        if (state.gpsStatus != Str.get(R.string.gps_recording)) live.value = state.copy(gpsStatus = Str.get(R.string.gps_recording))
         val point = appendFix(lastFix, Fix(wallTime(stamp), activeMs(stamp), segment, fix.latitude, fix.longitude,
             fix.altitude.takeIf { fix.hasAltitude() && it.isFinite() }, fix.accuracy, 0.0)) ?: return
         if (!persist { store.fix(state.workout.id, point) }) return
@@ -403,7 +405,7 @@ internal class WorkoutRecorder : Service(), LocationListener {
         // Nothing to integrate while paused: let the phone sleep until the user resumes.
         if (recordWakeLock.isHeld) recordWakeLock.release()
         if (persist { store.checkpoint(state.workout.id, wallTime(), accumulated) }) {
-            live.value = state.copy(active = accumulated, paused = true, bpm = null, heartFromWatch = false, requestWatchHeart = false, livePace = null, gpsStatus = if (wantsGps) "GPS paused" else "")
+            live.value = state.copy(active = accumulated, paused = true, bpm = null, heartFromWatch = false, requestWatchHeart = false, livePace = null, gpsStatus = if (wantsGps) Str.get(R.string.gps_paused) else "")
         }
     }
 
@@ -435,7 +437,7 @@ internal class WorkoutRecorder : Service(), LocationListener {
                 finally { connection.close() }
             }
             if (discard) {
-                error.value = "Workout discarded."
+                error.value = Str.get(R.string.rec_discarded)
             } else {
                 WorkoutUploadWorker.enqueue(this, state.workout.id)
                 finished.value = state.workout.id
@@ -448,7 +450,7 @@ internal class WorkoutRecorder : Service(), LocationListener {
         operation()
         true
     } catch (_: android.database.sqlite.SQLiteException) {
-        error.value = "Recording stopped because the workout could not be written to storage."
+        error.value = Str.get(R.string.rec_storage_failed)
         runCatching { store.recover() }
         shutdown()
         false
@@ -487,7 +489,7 @@ internal class WorkoutRecorder : Service(), LocationListener {
         if (Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.POST_NOTIFICATIONS)) return
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(REST_CHANNEL, "Strength rest timer", NotificationManager.IMPORTANCE_HIGH).apply {
+            NotificationChannel(REST_CHANNEL, Str.get(R.string.rec_channel_rest), NotificationManager.IMPORTANCE_HIGH).apply {
                 enableVibration(true)
             }
         )
@@ -495,8 +497,8 @@ internal class WorkoutRecorder : Service(), LocationListener {
         val pending = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE)
         manager.notify(REST_NOTIFICATION, Notification.Builder(this, REST_CHANNEL)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Rest complete")
-            .setContentText("Ready for your next set.")
+            .setContentTitle(Str.get(R.string.rec_rest_title))
+            .setContentText(Str.get(R.string.rec_rest_text))
             .setContentIntent(pending)
             .setAutoCancel(true)
             .build())
@@ -508,11 +510,11 @@ internal class WorkoutRecorder : Service(), LocationListener {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle(sport?.label ?: "Ready for watch start")
+            .setContentTitle(sport?.label ?: Str.get(R.string.rec_ready_for_watch))
             .setContentText(when {
-                sport == null -> "Open Pebble Health Workout on your Pebble to start."
-                live.value?.paused == true -> "Workout paused"
-                else -> "Workout recording"
+                sport == null -> Str.get(R.string.rec_open_pebble)
+                live.value?.paused == true -> Str.get(R.string.rec_workout_paused)
+                else -> Str.get(R.string.rec_workout_recording)
             })
             .setContentIntent(pending)
             .setOnlyAlertOnce(true)

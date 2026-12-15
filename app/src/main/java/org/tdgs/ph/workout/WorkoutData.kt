@@ -1,20 +1,26 @@
 package org.tdgs.ph.workout
 
+import androidx.annotation.StringRes
 import java.io.Writer
 import java.time.Instant
 import kotlin.math.*
+import org.tdgs.ph.R
+import org.tdgs.ph.Str
 
-internal enum class Sport(val label: String, val gpsDefault: Boolean, val estimatedMet: Double? = null) {
-    run("Running", true),
-    hike("Hiking", true),
-    walk("Walking", true),
-    cycle("Cycling", true),
-    strength("Strength", false),
-    tennis("Tennis", false),
-    rowing("Rowing", false),
-    yoga("Yoga", false),
-    beat_saber("Beat Saber", false, estimatedMet = 5.5),
-    workout("Other workout", false),
+/** [englishLabel] is for files and the watch protocol, which stay English; [label] follows the app language. */
+internal enum class Sport(@StringRes private val labelRes: Int, val englishLabel: String, val gpsDefault: Boolean, val estimatedMet: Double? = null) {
+    run(R.string.sport_running, "Running", true),
+    hike(R.string.sport_hiking, "Hiking", true),
+    walk(R.string.sport_walking, "Walking", true),
+    cycle(R.string.sport_cycling, "Cycling", true),
+    strength(R.string.sport_strength, "Strength", false),
+    tennis(R.string.sport_tennis, "Tennis", false),
+    rowing(R.string.sport_rowing, "Rowing", false),
+    yoga(R.string.sport_yoga, "Yoga", false),
+    beat_saber(R.string.sport_beat_saber, "Beat Saber", false, estimatedMet = 5.5),
+    workout(R.string.sport_other, "Other workout", false);
+
+    val label: String get() = Str.get(labelRes)
 }
 
 internal data class Workout(
@@ -113,7 +119,7 @@ internal fun appendFix(previous: Fix?, point: Fix): Fix? {
 internal fun WorkoutDetail.writeGpx(out: Writer) {
     out.write("""<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="GravelEx" xmlns="http://www.topografix.com/GPX/1/1" xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1">
-<trk><name>${workout.sport.label}</name><type>${workout.sport.name}</type>
+<trk><name>${workout.sport.englishLabel}</name><type>${workout.sport.name}</type>
 """)
     var segment: Int? = null
     var pulseIndex = 0

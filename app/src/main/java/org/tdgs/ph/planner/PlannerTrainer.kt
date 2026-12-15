@@ -27,9 +27,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
+import org.tdgs.ph.R
 import org.tdgs.ph.ui.components.CardHeader
 import org.tdgs.ph.ui.components.Note
 import org.tdgs.ph.ui.components.PhCard
@@ -38,9 +40,9 @@ import org.tdgs.ph.ui.theme.LocalMetrics
 @Composable
 internal fun TrainerWelcome() {
     PhCard {
-        CardHeader("Training assistant", Icons.Rounded.AutoAwesome, LocalMetrics.current.sleep, chevron = false)
-        Text("Plan your next workout", Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge)
-        Note("Ask for a workout, adjust an existing session, or get suggestions based on your goals and recent activity.")
+        CardHeader(stringResource(R.string.trainer_training_assistant), Icons.Rounded.AutoAwesome, LocalMetrics.current.sleep, chevron = false)
+        Text(stringResource(R.string.trainer_plan_your_next_workout), Modifier.padding(top = 12.dp), style = MaterialTheme.typography.titleLarge)
+        Note(stringResource(R.string.trainer_ask_for_a_workout))
     }
 }
 
@@ -57,7 +59,7 @@ internal fun TrainerTurn(turn: JSONObject) {
             ).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
         ) {
-            Text(if (fromUser) "You" else "Trainer", color = LocalMetrics.current.muted,
+            Text(if (fromUser) stringResource(R.string.trainer_you) else stringResource(R.string.trainer_trainer), color = LocalMetrics.current.muted,
                 style = MaterialTheme.typography.labelMedium)
             Text(turn.optString("text"), style = MaterialTheme.typography.bodyLarge)
         }
@@ -70,7 +72,7 @@ internal fun TrainerProposal(option: JSONObject, planned: List<JSONObject>, busy
     val removalIds = option.optJSONArray("remove_ids")
     PhCard {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            CardHeader("Proposed plan", Icons.Rounded.AutoAwesome, LocalMetrics.current.sleep, chevron = false)
+            CardHeader(stringResource(R.string.trainer_proposed_plan), Icons.Rounded.AutoAwesome, LocalMetrics.current.sleep, chevron = false)
             Text(option.optString("title"), style = MaterialTheme.typography.titleLarge)
             option.optString("summary").takeIf(String::isNotBlank)?.let { Text(it) }
             for (index in 0 until (removalIds?.length() ?: 0)) {
@@ -82,7 +84,7 @@ internal fun TrainerProposal(option: JSONObject, planned: List<JSONObject>, busy
                 HorizontalDivider(color = LocalMetrics.current.track)
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { WorkoutDescription(it) }
             }
-            Button(enabled = !busy, onClick = accept) { Text("Accept plan") }
+            Button(enabled = !busy, onClick = accept) { Text(stringResource(R.string.trainer_accept_plan)) }
         }
     }
 }
@@ -105,26 +107,26 @@ internal fun TrainerComposer(
                 InputChip(
                     selected = true, onClick = clearContext,
                     label = { Text("Workout: ${workout.optString("title")}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    trailingIcon = { Icon(Icons.Rounded.Close, "Clear workout context") },
+                    trailingIcon = { Icon(Icons.Rounded.Close, stringResource(R.string.trainer_clear_workout_context)) },
                 )
             }
             if (!ready) {
-                Text("Trainer is currently unavailable.", color = LocalMetrics.current.muted,
+                Text(stringResource(R.string.trainer_trainer_is_currently_unavailable), color = LocalMetrics.current.muted,
                     style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 8.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     message, change, Modifier.weight(1f), enabled = ready && !busy,
-                    label = { Text("Message Trainer") }, maxLines = 4, shape = RoundedCornerShape(18.dp),
+                    label = { Text(stringResource(R.string.trainer_message_trainer)) }, maxLines = 4, shape = RoundedCornerShape(18.dp),
                 )
                 IconButton(enabled = ready && !busy && message.isNotBlank(), onClick = send) {
-                    Icon(Icons.AutoMirrored.Rounded.Send, "Send message", tint = if (ready && !busy && message.isNotBlank())
+                    Icon(Icons.AutoMirrored.Rounded.Send, stringResource(R.string.trainer_send_message), tint = if (ready && !busy && message.isNotBlank())
                         MaterialTheme.colorScheme.primary else LocalMetrics.current.muted)
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(enabled = ready && !busy, onClick = suggest) { Text("Suggest plans") }
-                if (workout != null) TextButton(enabled = ready && !busy, onClick = reschedule) { Text("Propose a reschedule") }
+                TextButton(enabled = ready && !busy, onClick = suggest) { Text(stringResource(R.string.trainer_suggest_plans)) }
+                if (workout != null) TextButton(enabled = ready && !busy, onClick = reschedule) { Text(stringResource(R.string.trainer_propose_a_reschedule)) }
             }
         }
     }

@@ -13,12 +13,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import org.tdgs.ph.R
+import org.tdgs.ph.Str
 import org.tdgs.ph.data.Api
 import org.tdgs.ph.data.Repository
 import org.tdgs.ph.planner.PlannerApi
@@ -34,8 +37,8 @@ import org.tdgs.ph.ui.theme.LocalMetrics
 @Composable
 internal fun TrainerReviewEntry(open: () -> Unit) {
     PhCard(onClick = open) {
-        CardHeader("Trainer review", Icons.Rounded.AutoAwesome, LocalMetrics.current.sleep)
-        Note("Review the activity minute by minute.")
+        CardHeader(stringResource(R.string.review_trainer_review), Icons.Rounded.AutoAwesome, LocalMetrics.current.sleep)
+        Note(stringResource(R.string.review_review_the_activity_minute))
     }
 }
 
@@ -68,7 +71,7 @@ internal fun ActivityTrainerReview(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error = e.message ?: "Could not review activity."
+                error = e.message ?: Str.get(R.string.review_failed)
             } finally {
                 busy = false
             }
@@ -82,9 +85,9 @@ internal fun ActivityTrainerReview(
     BackHandler(onBack = back)
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text("Trainer review") },
+            title = { Text(stringResource(R.string.review_trainer_review)) },
             navigationIcon = {
-                IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back)) }
             },
         )
         LazyColumn(
@@ -95,13 +98,13 @@ internal fun ActivityTrainerReview(
             item { SectionTitle(title) }
             if (result == null) item {
                 PhCard {
-                    Note("Trainer uses the available minute metrics and activity totals. Phone reviews share those metrics with your configured Trainer. Route coordinates, names, and notes stay on your phone.")
+                    Note(stringResource(R.string.review_trainer_uses_the_available))
                     if (login && api != null) {
                         PlannerLogin(busy) { user, password ->
                             run { api.login(user, password); login = false }
                         }
                     } else if (api == null) {
-                        Note("Connect your Pebble Health hub to use Trainer.")
+                        Note(stringResource(R.string.review_connect_your_pebble_health))
                     } else {
                         Button(enabled = !busy, onClick = {
                             run {
@@ -110,7 +113,7 @@ internal fun ActivityTrainerReview(
                                 } else JSONObject().put("id", requireNotNull(hubId))
                                 result = api.activityReview(payload)
                             }
-                        }) { Text(if (busy) "Reviewing activity…" else "Generate review") }
+                        }) { Text(if (busy) stringResource(R.string.review_reviewing_activity) else stringResource(R.string.review_generate_review)) }
                     }
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
@@ -124,9 +127,8 @@ internal fun ActivityTrainerReview(
             }
             if (minutes != null && columns != null) {
                 item {
-                    SectionTitle(if (activeClock) "Active minutes" else "Elapsed minutes")
-                    Note(if (activeClock) "Synced heart rate uses active time. Pauses are omitted from this timeline."
-                        else "Minutes without samples are shown as gaps.")
+                    SectionTitle(stringResource(if (activeClock) R.string.review_active_minutes else R.string.review_elapsed_minutes))
+                    Note(stringResource(if (activeClock) R.string.review_note_active else R.string.review_note_elapsed))
                 }
                 items((0 until minutes.length()).toList(), key = { it }) { index ->
                     val row = minutes.getJSONArray(index)
@@ -138,10 +140,10 @@ internal fun ActivityTrainerReview(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.Top,
                     ) {
-                        Text("Minute ${row.getInt(0)}", Modifier.width(88.dp), style = MaterialTheme.typography.labelLarge)
+                        Text(stringResource(R.string.review_minute_n, row.getInt(0)), Modifier.width(88.dp), style = MaterialTheme.typography.labelLarge)
                         Text(buildList {
                             if (row.getInt(1) < 60) add("${row.getInt(1)} s")
-                            addAll(metrics.ifEmpty { listOf("No samples") })
+                            addAll(metrics.ifEmpty { listOf(stringResource(R.string.review_no_samples)) })
                         }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = LocalMetrics.current.muted)
                     }
                     HorizontalDivider()
@@ -154,14 +156,14 @@ internal fun ActivityTrainerReview(
 private fun minuteMetric(key: String, value: Double): String? {
     val n = Fmt.int(value)
     return when (key) {
-        "hr" -> "$n bpm avg"
-        "peak_hr" -> "$n bpm peak"
-        "hr_seconds" -> "$n s HR"
+        "hr" -> Str.get(R.string.review_bpm_avg, n)
+        "peak_hr" -> Str.get(R.string.review_bpm_peak, n)
+        "hr_seconds" -> Str.get(R.string.review_hr_s, n)
         "distance_m" -> "$n m"
-        "gps_seconds" -> "$n s GPS"
-        "steps" -> "$n steps"
-        "active" -> if (value == 1.0) "Active" else "Inactive"
-        "elevation_m" -> "$n m elevation"
+        "gps_seconds" -> Str.get(R.string.review_gps_s, n)
+        "steps" -> Str.get(R.string.review_steps, n)
+        "active" -> Str.get(if (value == 1.0) R.string.review_active else R.string.review_inactive)
+        "elevation_m" -> Str.get(R.string.review_elevation, n)
         else -> null
     }
 }
